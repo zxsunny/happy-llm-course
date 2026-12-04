@@ -54,6 +54,9 @@
 | 进度保存 | localStorage + URL hash + `window.name` 兜底 | `工具/生成课本.py` 的 `COMMON_JS` |
 | 代码链接 | 指向 `http://localhost:8899/lab/tree/...` | 生成器 `JUPYTER` 变量 + 页面 HTML |
 | 公式/高亮 | MathJax / Prism 通过 CDN 加载 | 生成器 `HEAD_TEMPLATE` |
+| Git 远程 | `origin` = 上游；`github` = `git@github.com:zxsunny/happy-llm-course.git` | `git remote -v` |
+| 远端 main | `0402f22fb66bc375b76b0159ae25586553249ded` | `git ls-remote github` / `git rev-parse github/main` |
+| 推送状态 | 本地 HEAD 与 `github/main` 一致，`git diff --stat HEAD github/main` 为空 | 实际 fetch + diff |
 
 ---
 
@@ -73,7 +76,8 @@
 
 4. **上游文件不改**
    - `docs/`、`Extra-Chapter/`、上游 `README.md`、`LICENSE.txt` 保持原样。
-   - 本地更新方式：`git pull` + `python 工具/生成课本.py`。
+   - 本地更新方式：`git pull origin main` + `python 工具/生成课本.py`。
+   - `origin` = 上游；`github` = 个人仓库；日常 `git push` 推个人仓库。
 
 5. **桌面快捷方式复用项目脚本**
    - `.app` 只是启动器，不复制 Jupyter 逻辑，避免两套逻辑漂移。

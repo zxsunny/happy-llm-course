@@ -149,7 +149,11 @@ bash -n 停止学习.command
 - 上游：<https://github.com/datawhalechina/happy-llm>，遵循 CC BY-NC-SA 4.0。
 - **不要改**上游正文：`docs/`、`Extra-Chapter/`、上游 `README.md`、`LICENSE.txt`。
 - 本地新增：`STUDY_PLAN.md`、`课本/`、`工具/`、`开始学习.command`、`停止学习.command`、`课程资料/`、`笔记/`、`本地说明.md`、`index.html`、`tests/`、本治理文件。
-- 课程正文更新方式：`git pull` 后重新生成课本，不手改 `课本/`。
+- 课程正文更新方式：`git pull origin main` 后重新生成课本，不手改 `课本/`。
+- 远程约定：
+  - `origin` = 上游 `datawhalechina/happy-llm`
+  - `github` = 个人仓库 `zxsunny/happy-llm-course`
+  - 当前 `main` 跟踪 `github/main`；日常 `git push` 推到个人仓库。
 
 ### 4.2 运行方式
 

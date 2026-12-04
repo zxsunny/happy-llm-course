@@ -387,8 +387,12 @@ python 工具/生成课本.py
 ### 更新上游课程
 
 ```bash
-git pull
+# origin = 上游 datawhalechina/happy-llm
+git pull origin main
 python 工具/生成课本.py
 ```
 
+> 日常保存版本推到 `github`（个人仓库 `zxsunny/happy-llm-course`）：
+> `git push`。当前 `main` 跟踪 `github/main`。
+>
 > 上游是 CC BY-NC-SA 4.0，非商业使用、署名、相同方式共享。本仓库只是本地学习组织，不改变上游协议。
