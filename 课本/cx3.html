@@ -1,0 +1,2420 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f8f7ff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>文本数据处理详解 · Happy-LLM 课程</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism.min.css">
+<style>
+:root{
+  --ink:#221d3f;--dim:#6d6788;--line:#e6e0f7;--paper:#f8f7ff;
+  --side:#f2efff;--accent:#6d5dfc;--accent-soft:#e9e5ff;
+  --code:#f1eeff;--soft:#f4f1ff;--warn:#c2410c;
+  --c-indigo:#4f46e5;--c-violet:#8b5cf6;--c-pink:#ec4899;
+  --c-orange:#fb923c;--c-cyan:#06b6d4;--c-amber:#f59e0b;--c-slate:#64748b;
+  --grad:linear-gradient(90deg,#4f46e5,#8b5cf6,#ec4899,#fb923c);
+  --ui:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC",sans-serif;
+  --serif:"Songti SC","Noto Serif SC",Georgia,"Times New Roman",serif;
+  --mono:"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;color:var(--ink);font:17px/1.95 var(--serif);
+  background:
+    radial-gradient(circle at 8% 0%, #e8ecff 0, transparent 34%),
+    radial-gradient(circle at 92% 8%, #ffe8f4 0, transparent 34%),
+    radial-gradient(circle at 70% 100%, #fff1e6 0, transparent 38%),
+    var(--paper)}
+::selection{background:#ddd6fe;color:#312e81}
+a{color:#5b4ff0}
+a:hover{color:#db2777}
+img{max-width:100%;height:auto;display:block;margin:1.4em auto;border-radius:4px}
+code{background:var(--code);padding:.12em .35em;border-radius:3px;
+  font:.86em/1.4 var(--mono)}
+pre{background:var(--code);padding:14px 16px;border-radius:6px;overflow:auto;
+  border:1px solid var(--line);position:relative}
+pre code{background:none;padding:0;font-size:13px;font-family:var(--mono)}
+table{border-collapse:collapse;width:100%;margin:1.4em 0;font-size:15px}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:#eef2ff;font-weight:600}
+hr{border:none;border-top:1px solid var(--line);margin:2.4em 0}
+blockquote{margin:1.4em 0;padding:.6em 1.1em;border-left:3px solid #8b5cf6;
+  background:#f6f2ff;color:#4a4560}
+blockquote p:last-child{margin-bottom:0}
+li.task{list-style:none;margin-left:-1.15em}
+li.task input{accent-color:var(--accent);margin-right:.45em;transform:translateY(1px)}
+
+/* 每个篇章一种颜色 */
+[data-part="准备"]{--part:#f59e0b;--part-soft:#fff7ed}
+[data-part="基础"]{--part:#4f46e5;--part-soft:#eef2ff}
+[data-part="实战"]{--part:#ec4899;--part-soft:#fdf2f8}
+[data-part="进阶"]{--part:#06b6d4;--part-soft:#ecfeff}
+[data-part="收尾"]{--part:#8b5cf6;--part-soft:#f5f3ff}
+[data-part="附录"]{--part:#64748b;--part-soft:#f1f5f9}
+[data-part="拓展阅读"]{--part:#fb923c;--part-soft:#fff7ed}
+
+/* layout */
+.app{display:grid;grid-template-columns:286px minmax(0,1fr);min-height:100vh}
+.app.with-toc{grid-template-columns:286px minmax(0,1fr) 220px}
+.sidebar{position:sticky;top:0;height:100vh;overflow:auto;
+  background:linear-gradient(180deg,#f0edff 0%,#fff5fb 100%);
+  border-right:1px solid var(--line);padding:20px 16px 24px;z-index:30}
+.brand{display:flex;gap:10px;align-items:center;text-decoration:none;color:var(--ink);margin-bottom:18px}
+.brand-mark{width:38px;height:38px;border-radius:10px;background:var(--grad);color:#fff;
+  display:flex;align-items:center;justify-content:center;font:700 20px/1 var(--ui);flex:0 0 auto;
+  box-shadow:0 6px 16px rgba(109,93,252,.28)}
+.brand b{display:block;font:700 17px/1.3 var(--ui);color:#2b2255}
+.brand small{display:block;color:#6d6788;font:11px/1.5 var(--ui)}
+.side-progress{background:rgba(255,255,255,.86);border:1px solid #e6e0f7;border-radius:12px;
+  padding:12px 13px;margin-bottom:14px;box-shadow:0 5px 16px rgba(109,93,252,.06)}
+.side-progress-top{display:flex;justify-content:space-between;font:12px/1.5 var(--ui);color:var(--dim);margin-bottom:8px}
+.side-progress-top b{color:#4f46e5;font-weight:700}
+.side-bar{height:7px;background:#e7e2fb;border-radius:99px;overflow:hidden}
+.side-bar i{display:block;height:100%;width:0;background:var(--grad);transition:width .2s}
+.continue{margin-top:10px;width:100%;border:none;color:#fff;
+  background:linear-gradient(135deg,#6366f1,#a855f7 55%,#ec4899);
+  border-radius:8px;padding:8px 10px;font:12px/1.4 var(--ui);cursor:pointer;text-align:center;
+  box-shadow:0 5px 14px rgba(139,92,246,.24)}
+.continue:hover{filter:brightness(1.06)}
+.search-wrap{position:relative;margin-bottom:14px}
+#searchInput{width:100%;padding:9px 12px;border:1px solid #e6e0f7;border-radius:9px;
+  background:rgba(255,255,255,.92);color:var(--ink);font:13px/1.4 var(--ui);outline:none}
+#searchInput:focus{border-color:#8b5cf6;box-shadow:0 0 0 3px rgba(139,92,246,.16)}
+.search-results{position:absolute;left:0;right:0;top:calc(100% + 6px);background:#fff;border:1px solid var(--line);
+  border-radius:10px;box-shadow:0 14px 34px rgba(80,70,160,.16);max-height:60vh;overflow:auto;z-index:50;padding:6px}
+.search-results[hidden]{display:none}
+.search-hit{display:block;padding:8px 10px;border-radius:7px;text-decoration:none;color:var(--ink)}
+.search-hit:hover{background:linear-gradient(90deg,#eef2ff,#fdf2f8)}
+.search-hit .hit-title{display:block;font:13px/1.5 var(--ui);font-weight:600}
+.search-hit .hit-meta{display:block;color:var(--dim);font:11px/1.5 var(--ui)}
+.search-empty{padding:10px;color:var(--dim);font:12px/1.5 var(--ui)}
+.nav-group{margin:12px 0 6px}
+.nav-group-title{font:11px/1.5 var(--ui);color:#7b74a0;letter-spacing:.12em;padding:0 8px;margin-bottom:4px}
+.nav-item{display:flex;align-items:flex-start;gap:8px;padding:7px 9px;border-radius:8px;text-decoration:none;
+  color:#3d3758;font:13px/1.5 var(--ui);margin:1px 0}
+.nav-item:hover{background:#fff;color:var(--part,var(--accent))}
+.nav-item.active{background:var(--part,var(--accent));color:#fff;font-weight:600;
+  box-shadow:0 5px 14px rgba(80,70,160,.16)}
+.nav-no{font:11px/1.7 var(--mono);color:#7b74a0;min-width:22px;padding-top:1px}
+.nav-item.active .nav-no{color:rgba(255,255,255,.82)}
+.nav-title{flex:1;min-width:0}
+.nav-badge{font:10px/1.6 var(--ui);color:#b45309;background:#fef3c7;border-radius:99px;padding:0 6px;margin-top:1px}
+.nav-item.active .nav-badge{background:rgba(255,255,255,.22);color:#fff}
+.side-links{display:flex;flex-wrap:wrap;gap:6px;margin-top:18px;padding-top:14px;border-top:1px solid #e6e0f7}
+.side-links a{font:11px/1.4 var(--ui);color:#6d6788;text-decoration:none;border:1px solid #e6e0f7;
+  border-radius:99px;padding:4px 8px;background:rgba(255,255,255,.8)}
+.side-links a:hover{color:#db2777;border-color:#f9a8d4}
+.main{min-width:0}
+.topbar{position:sticky;top:0;z-index:25;height:56px;display:flex;align-items:center;gap:14px;
+  padding:0 26px;background:rgba(248,247,255,.88);border-bottom:1px solid var(--line);
+  backdrop-filter:blur(12px);font:13px/1.4 var(--ui)}
+.menu-btn{display:none;border:1px solid #e6e0f7;background:#fff;border-radius:8px;padding:5px 9px;font-size:16px;cursor:pointer;color:#4f46e5}
+.crumbs{display:flex;align-items:center;gap:7px;color:var(--dim);min-width:0}
+.crumbs a{color:#7b74a0;text-decoration:none}
+.crumbs b{color:#2b2255;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crumbs span{color:#c4bfdc}
+.top-actions{margin-left:auto;display:flex;align-items:center;gap:14px}
+.read-toggle{display:flex;align-items:center;gap:6px;color:var(--dim);cursor:pointer;white-space:nowrap}
+.read-toggle input{accent-color:var(--accent);width:15px;height:15px}
+.top-next{color:var(--accent);text-decoration:none;white-space:nowrap}
+.top-progress{color:var(--dim);white-space:nowrap}
+.side-overlay{display:none}
+
+/* article */
+.article{max-width:840px;margin:24px auto 0;padding:34px 38px 90px;
+  background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:18px;
+  box-shadow:0 12px 40px rgba(80,70,160,.07)}
+.article[data-part] .kicker{color:var(--part,var(--dim));font-weight:600}
+.kicker{font:13px/1.6 var(--ui);letter-spacing:.08em;margin-bottom:6px}
+.article h1{font-size:32px;line-height:1.45;margin:.2em 0 .25em;font-weight:700;color:#231b4d}
+.lede{color:var(--dim);font:15px/1.8 var(--ui);margin:0 0 18px;max-width:680px}
+h1 .badge{font-size:12px;vertical-align:6px}
+.article-body h2{font-size:22px;margin:2.2em 0 .7em;padding-bottom:.45em;border-bottom:1px solid var(--line);color:#2b2255}
+.article-body h2::after{content:"";display:block;width:52px;height:3px;margin-top:8px;border-radius:2px;
+  background:linear-gradient(90deg,#4f46e5,#ec4899,#fb923c)}
+.article-body h3{font-size:18px;margin:1.8em 0 .5em;color:#3a315f}
+.article-body h4{font-size:16px;margin:1.5em 0 .4em;color:#3a315f}
+.article-body p{margin:0 0 1.15em}
+.article-body a{text-decoration-thickness:1px;text-underline-offset:2px}
+.cues{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 24px;font:13px/1.5 var(--ui)}
+.cues a{display:inline-block;padding:5px 12px;border:1px solid #e6e0f7;
+  border-radius:99px;text-decoration:none;color:#3d3758;background:#fff}
+.cues a:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.tocbox{display:none;background:linear-gradient(135deg,#f4f1ff,#fff7fb);border:1px solid var(--line);border-radius:8px;
+  padding:10px 16px;margin:0 0 26px;font:14px/1.7 var(--ui)}
+.tocbox summary{cursor:pointer;color:#6d6788;font-weight:600;letter-spacing:.03em}
+.tocbox ul{margin:.4em 0 .2em;padding-left:1.2em}
+.tocbox li{margin:.1em 0}
+.tocbox a{text-decoration:none;color:#4d4b63}
+.tocbox a:hover{color:var(--accent)}
+.pager{display:flex;justify-content:space-between;gap:16px;margin-top:60px;
+  padding-top:22px;border-top:1px solid var(--line);font:14px/1.6 var(--ui)}
+.pager a{text-decoration:none;color:var(--accent);font-weight:600}
+.src{margin-top:34px;color:var(--dim);font:12px/1.7 var(--ui)}
+.badge{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;
+  background:#eef2ff;color:#4f46e5;font:10px/1.6 var(--ui);vertical-align:2px}
+.badge.adv{background:#fdf2f8;color:#be185d}
+.toc-rail{width:220px;padding:34px 18px 40px 0;position:relative}
+.toc-rail-in{position:sticky;top:78px;max-height:calc(100vh - 100px);overflow:auto;
+  border-left:1px solid var(--line);padding-left:16px}
+.toc-rail-title{font:11px/1.5 var(--ui);letter-spacing:.12em;color:var(--dim);margin-bottom:8px}
+.toc-list{list-style:none;margin:0;padding:0;font:12px/1.55 var(--ui)}
+.toc-list li{margin:2px 0}
+.toc-list a{display:block;color:var(--dim);text-decoration:none;padding:3px 0 3px 8px;
+  border-left:2px solid transparent;margin-left:-10px}
+.toc-list a:hover,.toc-list a.active{color:#7c3aed;border-left-color:#8b5cf6}
+.toc-h3 a{padding-left:20px}
+
+/* landing */
+.landing{max-width:1040px;margin:0 auto;padding:34px 28px 90px}
+.hero{background:
+  radial-gradient(circle at 8% 18%, #e0e7ff 0, transparent 42%),
+  radial-gradient(circle at 88% 8%, #ffe4f1 0, transparent 40%),
+  radial-gradient(circle at 82% 92%, #ffedd5 0, transparent 42%),
+  linear-gradient(135deg,#f5f3ff 0%,#fff7fb 52%,#fff9f2 100%);
+  border:1px solid #e2dcfb;border-radius:18px;padding:38px 40px;margin-bottom:20px;
+  box-shadow:0 14px 40px rgba(109,93,252,.08)}
+.hero-kicker{font:12px/1.5 var(--ui);letter-spacing:.14em;color:var(--dim);margin-bottom:6px}
+.hero h1{font-size:46px;line-height:1.2;margin:.1em 0 .15em;letter-spacing:.01em;
+  background:linear-gradient(120deg,#4f46e5,#9333ea 42%,#db2777 72%,#ea580c);
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.hero-sub{color:var(--ink);font:16px/1.7 var(--ui);margin:0 0 6px}
+.hero-desc{max-width:680px;color:var(--dim);font:14px/1.8 var(--ui);margin:0}
+.hero-actions{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 24px}
+.btn{display:inline-block;padding:10px 18px;border:1px solid var(--line);border-radius:99px;
+  background:#fff;color:var(--ink);text-decoration:none;font:14px/1.2 var(--ui);cursor:pointer}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.primary{background:linear-gradient(135deg,#6366f1,#a855f7 55%,#ec4899);
+  border-color:transparent;color:#fff;box-shadow:0 6px 18px rgba(139,92,246,.24)}
+.btn.primary:hover{filter:brightness(1.06);color:#fff}
+.hero-stats{display:flex;flex-wrap:wrap;gap:22px;border-top:1px solid var(--line);
+  padding-top:18px;font:12px/1.5 var(--ui);color:var(--dim)}
+.hero-stats b{font-size:18px;margin-right:4px}
+.hero-stats span:nth-child(1) b{color:#4f46e5}
+.hero-stats span:nth-child(2) b{color:#8b5cf6}
+.hero-stats span:nth-child(3) b{color:#ec4899}
+.hero-stats span:nth-child(4) b{color:#fb923c}
+.panel{position:relative;overflow:hidden;background:linear-gradient(180deg,#fff,#faf8ff);
+  border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:22px;
+  box-shadow:0 8px 24px rgba(80,70,160,.05)}
+.panel::before{content:"";position:absolute;top:0;left:0;right:0;height:4px;background:var(--grad)}
+.panel-head,.course-map-head{display:flex;justify-content:space-between;align-items:baseline;gap:14px}
+.panel h2,.how h2,.course-map h2{font:600 19px/1.4 var(--ui);margin:0 0 12px;border:none;padding:0;color:#2b2255}
+.panel-head span,.course-map-head span{font:12px/1.5 var(--ui);color:var(--dim)}
+.pbar{height:8px;background:#ece8fb;border-radius:99px;overflow:hidden;margin:6px 0 10px}
+.pbar i{display:block;height:100%;width:0;background:var(--grad);transition:width .2s}
+.panel-foot{display:flex;justify-content:space-between;gap:14px;align-items:center}
+.panel-note{color:var(--dim);font:12px/1.7 var(--ui);margin:0}
+.linkbtn{border:none;background:none;color:var(--dim);text-decoration:underline;
+  cursor:pointer;font:12px/1.5 var(--ui);padding:0}
+.linkbtn:hover{color:var(--accent)}
+.how{margin:30px 0 8px}
+.how-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.how-card{border:1px solid var(--line);border-radius:12px;padding:16px 16px 14px}
+.how-card:nth-child(1){background:#eef2ff;border-color:#c7d2fe;border-top:3px solid #4f46e5}
+.how-card:nth-child(2){background:#fdf2f8;border-color:#fbcfe8;border-top:3px solid #ec4899}
+.how-card:nth-child(3){background:#fff7ed;border-color:#fed7aa;border-top:3px solid #fb923c}
+.how-no{display:inline-flex;width:22px;height:22px;border-radius:50%;background:#fff;
+  color:var(--accent);align-items:center;justify-content:center;font:700 11px/1 var(--ui);margin-bottom:8px}
+.how-card:nth-child(1) .how-no{color:#4f46e5}
+.how-card:nth-child(2) .how-no{color:#be185d}
+.how-card:nth-child(3) .how-no{color:#c2410c}
+.how-card h3{font:600 15px/1.4 var(--ui);margin:0 0 6px;color:#2b2255}
+.how-card p{font:12.5px/1.7 var(--ui);color:#5d5776;margin:0}
+.course-map{margin-top:34px}
+.map-part{margin-top:26px}
+.map-part-head{display:flex;justify-content:space-between;align-items:baseline;gap:14px;
+  border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:12px}
+.map-part-head h3{font:600 16px/1.4 var(--ui);margin:0 0 2px;color:var(--part,var(--ink))}
+.map-part-head span{font:11px/1.5 var(--ui);color:var(--dim)}
+.map-count{font:11px/1.5 var(--ui);color:var(--part,var(--dim));white-space:nowrap}
+.card-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.course-card{background:linear-gradient(135deg,var(--part-soft,var(--accent-soft)),#fff 72%);
+  border:1px solid var(--line);border-top:3px solid var(--part,var(--accent));
+  border-radius:12px;padding:14px 15px 12px;display:flex;flex-direction:column;min-height:132px}
+.course-card:hover{border-color:var(--part,var(--accent));box-shadow:0 10px 26px rgba(80,70,160,.12)}
+.course-card.done{background:#f4f1ff}
+.course-card.done .card-title{color:#9a97aa;text-decoration:line-through}
+.card-top{display:flex;align-items:flex-start;gap:8px}
+.card-no{font:700 11px/1.8 var(--mono);color:#fff;background:var(--part,var(--accent));
+  border-radius:5px;min-width:27px;text-align:center;padding:0 4px;margin-top:1px}
+.card-title{font:600 15px/1.5 var(--ui);color:#2b2255;text-decoration:none;flex:1}
+.card-title:hover{color:var(--part,var(--accent))}
+.card-brief{font:12.5px/1.65 var(--ui);color:#5d5776;margin:6px 0 10px;flex:1}
+.card-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:auto;
+  font:11px/1.5 var(--ui);color:#6d6788}
+.card-week{white-space:nowrap}
+.card-check{display:flex;align-items:center;gap:4px;cursor:pointer;white-space:nowrap}
+.card-check input{accent-color:var(--part,var(--accent));width:13px;height:13px}
+.card-code{padding:2px 7px;border:1px solid #e6e0f7;border-radius:99px;text-decoration:none;
+  color:#5a5478;background:rgba(255,255,255,.8);font:11px/1.4 var(--ui)}
+.card-code:hover{border-color:var(--part,var(--accent));color:var(--part,var(--accent))}
+
+@media (max-width:1280px){
+  .app.with-toc{grid-template-columns:286px minmax(0,1fr)}
+  .toc-rail{display:none}
+  .tocbox{display:block}
+}
+@media (max-width:980px){
+  .app,.app.with-toc{grid-template-columns:1fr}
+  .sidebar{position:fixed;left:-300px;top:0;width:286px;transition:left .25s ease;height:100vh}
+  body.nav-open .sidebar{left:0}
+  .side-overlay{position:fixed;inset:0;background:rgba(0,0,0,.28);z-index:29}
+  body.nav-open .side-overlay{display:block}
+  .menu-btn{display:block}
+  .topbar{padding:0 14px}
+  .article{padding:26px 18px 78px;margin:18px 14px 0;border-radius:16px}
+  .landing{padding:26px 18px 78px}
+  .how-grid{grid-template-columns:1fr}
+  .card-grid{grid-template-columns:1fr}
+  .hero{padding:28px 24px}
+  .hero h1{font-size:36px}
+  .crumbs .hide-mobile{display:none}
+  .top-next{display:none}
+  .read-toggle span{display:none}
+}
+@media (max-width:640px){
+  body{font-size:16px;line-height:1.85}
+  .article{margin:12px 10px 0;padding:22px 16px 72px;border-radius:14px}
+  .article h1{font-size:25px}
+  .article-body h2{font-size:19px;margin:1.7em 0 .6em}
+  .article-body h3{font-size:17px}
+  .hero{padding:24px 18px;border-radius:14px}
+  .hero h1{font-size:31px}
+  .hero-sub{font-size:14px}
+  .hero-desc{font-size:13px}
+  .hero-stats{gap:14px}
+  .cues{gap:8px;margin-bottom:22px}
+  .cues a{padding:9px 14px;font-size:12px}
+  table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch;font-size:14px}
+  th,td{padding:7px 9px}
+  pre{font-size:12px;padding:11px 12px}
+  code{font-size:.9em}
+  .pager{flex-direction:column;gap:12px;margin-top:44px}
+  .pager a{display:block;padding:6px 0}
+  .panel,.hero{padding-left:16px;padding-right:16px}
+  .course-card{min-height:0}
+}
+
+/* ================================================================
+   Google-style modern minimalist theme
+   白色表面 / 浅灰底 / 蓝色主色 / 轻阴影层级 / 无衬线字体
+   ================================================================ */
+:root{
+  --ink:#202124;--dim:#5f6368;--line:#dadce0;--paper:#f8f9fa;
+  --side:#fff;--accent:#1a73e8;--accent-soft:#e8f0fe;
+  --code:#f1f3f4;--soft:#f8f9fa;--warn:#b06000;
+  --grad:linear-gradient(90deg,#1a73e8,#4285f4);
+  --shadow-1:0 1px 2px rgba(60,64,67,.10),0 1px 3px rgba(60,64,67,.08);
+  --shadow-2:0 1px 3px rgba(60,64,67,.12),0 4px 8px rgba(60,64,67,.08);
+  --shadow-3:0 4px 12px rgba(60,64,67,.12),0 8px 24px rgba(60,64,67,.08);
+  --ui:-apple-system,BlinkMacSystemFont,"Google Sans","Segoe UI",Roboto,"PingFang SC","Noto Sans SC",sans-serif;
+  --serif:var(--ui);
+}
+body{
+  background:var(--paper);color:var(--ink);
+  font:19.2px/1.8 var(--ui);-webkit-font-smoothing:antialiased;
+}
+a{color:var(--accent)}
+a:hover{color:#174ea6}
+::selection{background:#d2e3fc;color:#174ea6}
+th{background:#f8f9fa;color:#202124}
+blockquote{border-left:3px solid #1a73e8;background:#f8fbff;color:#3c4043}
+code{background:#f1f3f4}
+pre{background:#f8f9fa;border:1px solid #dadce0;border-radius:8px}
+table{font-size:18px}
+.article-body li{font-size:19.2px;line-height:1.8}
+.article-body blockquote{font-size:19.2px;line-height:1.8}
+
+/* 篇章颜色只作为小面积强调 */
+[data-part="准备"]{--part:#f9ab00;--part-soft:#fef7e0}
+[data-part="基础"]{--part:#1a73e8;--part-soft:#e8f0fe}
+[data-part="实战"]{--part:#d93025;--part-soft:#fce8e6}
+[data-part="进阶"]{--part:#7b1fa2;--part-soft:#f3e8fd}
+[data-part="收尾"]{--part:#1967d2;--part-soft:#e8f0fe}
+[data-part="附录"]{--part:#5f6368;--part-soft:#f1f3f4}
+[data-part="拓展阅读"]{--part:#e8710a;--part-soft:#fef3e2}
+
+.sidebar{background:#fff;border-right:1px solid #dadce0;box-shadow:1px 0 4px rgba(60,64,67,.04)}
+.brand-mark{background:#1a73e8;border-radius:8px;box-shadow:none;font-weight:600}
+.brand b{font:600 16px/1.3 var(--ui);color:#202124}
+.brand small{color:#5f6368}
+.side-progress{background:#f8f9fa;border:1px solid #e8eaed;border-radius:12px;box-shadow:none}
+.side-progress-top b{color:#1a73e8}
+.side-bar{height:6px;background:#e8eaed}
+.side-bar i{background:#1a73e8;border-radius:99px}
+.continue{background:#1a73e8;border-radius:8px;box-shadow:none;font-weight:500}
+.continue:hover{background:#1765cc;filter:none}
+#searchInput{background:#f1f3f4;border:1px solid transparent;border-radius:8px}
+#searchInput:focus{background:#fff;border-color:#1a73e8;box-shadow:0 0 0 3px rgba(26,115,232,.15)}
+.search-results{border-color:#dadce0;border-radius:8px;box-shadow:var(--shadow-2)}
+.search-hit{border-radius:6px}
+.search-hit:hover{background:#f1f3f4}
+.nav-group-title{color:#5f6368;font-weight:500;display:flex;align-items:center;gap:7px}
+.nav-group-title::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--part,#1a73e8);display:inline-block;flex:0 0 auto}
+.nav-item{color:#3c4043;border-radius:999px;padding:7px 10px;margin:2px 0;transition:background .15s,color .15s}
+.nav-item:hover{background:#f1f3f4;color:#202124}
+.nav-item.active{background:#e8f0fe;color:#1a73e8;box-shadow:none;font-weight:600}
+.nav-item.active .nav-no{color:#1a73e8}
+.nav-no{color:#80868b}
+.nav-badge{background:#fef7e0;color:#b06000}
+.nav-item.active .nav-badge{background:#fff;color:#1a73e8}
+.side-links a{background:#fff;border-color:#dadce0;color:#5f6368}
+.side-links a:hover{color:#1a73e8;border-color:#1a73e8;background:#f8fbff}
+
+.topbar{background:rgba(255,255,255,.96);border-bottom:1px solid #dadce0;
+  box-shadow:0 1px 2px rgba(60,64,67,.06);height:64px}
+.menu-btn{background:#fff;border-color:#dadce0;color:#5f6368}
+.crumbs a{color:#5f6368}
+.crumbs b{color:#202124;font-weight:500}
+.crumbs span{color:#9aa0a6}
+
+.article{background:#fff;border:1px solid #e8eaed;border-radius:16px;
+  box-shadow:var(--shadow-2);margin:28px auto 0;padding:44px 52px 88px}
+.article[data-part] .kicker{color:var(--part,var(--dim));font-weight:600}
+.kicker{color:#5f6368;letter-spacing:.04em}
+.article h1{font:700 34px/1.35 var(--ui);color:#202124;letter-spacing:-.01em}
+.lede{color:#5f6368;font:19.2px/1.7 var(--ui)}
+.article-body p{font:19.2px/1.8 var(--ui);color:#3c4043}
+.article-body h2{font:600 22px/1.4 var(--ui);color:#202124;
+  border-bottom:1px solid #e8eaed;padding-bottom:.4em}
+.article-body h2::after{background:#1a73e8;width:36px;height:3px;border-radius:2px}
+.article-body h3{font:600 18px/1.4 var(--ui);color:#202124}
+.article-body h4{font:600 16px/1.4 var(--ui);color:#202124}
+.article-body a{color:#1a73e8}
+.cues a{background:#fff;border-color:#dadce0;color:#3c4043}
+.cues a:hover{background:#e8f0fe;border-color:#1a73e8;color:#1a73e8}
+.tocbox{background:#f8f9fa;border-color:#e8eaed;border-radius:8px}
+.tocbox summary{color:#5f6368}
+.tocbox a{color:#3c4043}
+.tocbox a:hover{color:#1a73e8}
+.pager a{color:#1a73e8;font-weight:500}
+.badge{background:#e8f0fe;color:#1a73e8}
+.badge.adv{background:#fce8e6;color:#c5221f}
+.toc-rail-in{border-left:1px solid #e8eaed}
+.toc-rail-title{color:#5f6368;font-weight:500}
+.toc-list a{color:#5f6368;border-left:3px solid transparent;padding:4px 0 4px 10px;margin-left:-12px}
+.toc-list a:hover,.toc-list a.active{color:#1a73e8;border-left-color:#1a73e8;background:transparent}
+
+.hero{background:linear-gradient(135deg,#e8f0fe 0%,#fff 55%,#fef7e0 100%);
+  border:1px solid #e8eaed;border-radius:16px;box-shadow:var(--shadow-1);padding:40px}
+.hero-kicker{color:#5f6368;font-weight:500}
+.hero h1{background:none;color:#202124;-webkit-text-fill-color:#202124;
+  font:700 44px/1.2 var(--ui);letter-spacing:-.02em}
+.hero-sub{color:#3c4043;font:16px/1.7 var(--ui)}
+.hero-desc{color:#5f6368;font:14px/1.8 var(--ui)}
+.btn{border-radius:8px;background:#fff;border:1px solid #dadce0;color:#1a73e8;font-weight:500}
+.btn:hover{background:#f8fbff;border-color:#d2e3fc;color:#174ea6}
+.btn.primary{background:#1a73e8;border-color:#1a73e8;color:#fff;
+  box-shadow:0 1px 2px rgba(60,64,67,.2)}
+.btn.primary:hover{background:#1765cc;filter:none}
+.hero-stats{border-top:1px solid #e8eaed;color:#5f6368}
+.hero-stats b{color:#202124}
+.hero-stats span:nth-child(1) b{color:#1a73e8}
+.hero-stats span:nth-child(2) b{color:#d93025}
+.hero-stats span:nth-child(3) b{color:#f9ab00}
+.hero-stats span:nth-child(4) b{color:#7b1fa2}
+.panel{background:#fff;border:1px solid #e8eaed;border-radius:16px;
+  box-shadow:var(--shadow-1);padding:20px 22px}
+.panel::before{display:none}
+.panel h2,.how h2,.course-map h2{font:600 18px/1.4 var(--ui);color:#202124}
+.pbar{height:8px;background:#e8eaed}
+.pbar i{background:#1a73e8}
+.linkbtn{color:#1a73e8}
+.how-card{background:#fff;border:1px solid #e8eaed;border-radius:12px;
+  box-shadow:var(--shadow-1);padding:18px}
+.how-card:nth-child(1),.how-card:nth-child(2),.how-card:nth-child(3){
+  background:#fff;border-color:#e8eaed;border-top:1px solid #e8eaed}
+.how-no{background:#e8f0fe;color:#1a73e8}
+.how-card:nth-child(1) .how-no{background:#e8f0fe;color:#1a73e8}
+.how-card:nth-child(2) .how-no{background:#fce8e6;color:#c5221f}
+.how-card:nth-child(3) .how-no{background:#fef7e0;color:#b06000}
+.how-card h3{font:600 15px/1.4 var(--ui);color:#202124}
+.how-card p{color:#5f6368}
+.course-card{background:#fff;border:1px solid #e8eaed;border-top:1px solid #e8eaed;
+  border-radius:12px;box-shadow:0 1px 2px rgba(60,64,67,.06);
+  padding:16px;transition:box-shadow .15s,transform .15s}
+.course-card:hover{box-shadow:var(--shadow-2);border-color:#dadce0;transform:translateY(-1px)}
+.course-card.done{background:#f8f9fa}
+.card-no{background:var(--part-soft,#e8f0fe);color:var(--part,#1a73e8);
+  font-weight:600;border-radius:6px}
+.card-title{color:#202124;font:600 15px/1.5 var(--ui)}
+.card-title:hover{color:#1a73e8}
+.card-brief{color:#5f6368}
+.card-foot{color:#5f6368}
+.card-code{background:#f8f9fa;border-color:#e8eaed;color:#5f6368}
+.card-code:hover{color:#1a73e8;border-color:#d2e3fc;background:#f8fbff}
+.map-part-head h3{color:#202124;font:600 16px/1.4 var(--ui);
+  display:flex;align-items:center;gap:8px}
+.map-part-head h3::before{content:"";width:8px;height:8px;border-radius:50%;
+  background:var(--part,#1a73e8);display:inline-block}
+.map-count{color:#5f6368}
+.side-overlay{background:rgba(32,33,36,.32)}
+
+@media (max-width:980px){
+  .article{margin:16px 12px 0;padding:28px 20px 76px;border-radius:14px}
+  .sidebar{box-shadow:var(--shadow-3)}
+}
+@media (max-width:640px){
+  .article{margin:10px 8px 0;padding:22px 16px 70px;border-radius:12px}
+  .hero{padding:28px 22px}
+  .hero h1{font-size:32px}
+}
+
+/* ================================================================
+   Typography scale: 全部 UI / 标题 / 卡片文字再上调一个层级
+   ================================================================ */
+.brand b{font-size:18px}
+.brand small{font-size:13px}
+.side-progress-top{font-size:14px}
+.side-progress-top b{font-size:15px}
+.continue{font-size:14px}
+#searchInput{font-size:17px}
+.nav-group-title{font-size:13px}
+.nav-item{font-size:17px}
+.nav-no{font-size:13px}
+.nav-badge{font-size:12px}
+.side-links a{font-size:13px}
+.topbar{font-size:15px}
+
+.hero-kicker{font-size:14px}
+.hero-sub{font-size:20px}
+.hero-desc{font-size:18px}
+.btn{font-size:16px}
+.hero-stats{font-size:14px}
+.hero-stats b{font-size:22px}
+
+.panel h2,.how h2,.course-map h2{font-size:22px}
+.panel-head span,.course-map-head span{font-size:15px}
+.panel-note{font-size:14px}
+.linkbtn{font-size:14px}
+.how-no{font-size:13px}
+.how-card h3{font-size:19px}
+.how-card p{font-size:16px}
+
+.map-part-head h3{font-size:20px}
+.map-part-head span{font-size:14px}
+.map-count{font-size:14px}
+.card-title{font-size:19px}
+.card-no{font-size:13px}
+.card-brief{font-size:16px}
+.card-foot{font-size:13px}
+.card-code{font-size:13px}
+
+.kicker{font-size:15px}
+.article h1{font-size:42px}
+.lede{font-size:22px}
+.article-body h2{font-size:29px}
+.article-body h3{font-size:23px}
+.article-body h4{font-size:22px}
+.article-body p{font-size:22px}
+.article-body li{font-size:22px}
+.cues{font-size:16px}
+.tocbox{font-size:18px}
+.pager{font-size:18px}
+.src{font-size:14px}
+.badge{font-size:12px}
+.toc-rail-title{font-size:13px}
+.toc-list{font-size:16px}
+pre code{font-size:15px}
+table{font-size:21px}
+
+@media (max-width:980px){
+  .article h1{font-size:38px}
+  .article-body h2{font-size:27px}
+}
+@media (max-width:640px){
+  .article h1{font-size:34px}
+  .article-body h2{font-size:25px}
+  .article-body h3{font-size:21px}
+  .hero h1{font-size:38px}
+  .hero-sub{font-size:18px}
+  .hero-desc{font-size:16px}
+}
+</style>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$','$']], displayMath: [['$$','$$']] },
+  options: { skipHtmlTags: ['script','noscript','style','textarea','pre','code'] }
+};
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-clike.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-python.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-bash.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-json.min.js"></script>
+</head><body data-id="x3" class="page-chapter">
+<div class="app with-toc"><aside class="sidebar">
+  <a class="brand" href="index.html">
+    <span class="brand-mark">H</span>
+    <span><b>Happy-LLM</b><small>从零开始构建大模型</small></span>
+  </a>
+  <div class="side-progress">
+    <div class="side-progress-top"><span>学习进度</span><b id="sideCount">0 / 12</b></div>
+    <div class="side-bar"><i id="sideFill"></i></div>
+    <button class="continue" id="continueBtn">继续上次 →</button>
+  </div>
+  <div class="search-wrap">
+    <input id="searchInput" type="search" placeholder="搜索章节 / 小节…" autocomplete="off">
+    <div id="searchResults" class="search-results" hidden></div>
+  </div>
+  <div class="nav-group" data-part="准备"><div class="nav-group-title">准备</div><a class="nav-item" href="c00.html" data-id="00" data-part="准备"><span class="nav-no">00</span><span class="nav-title">学习与环境准备</span></a><a class="nav-item" href="c01.html" data-id="01" data-part="准备"><span class="nav-no">01</span><span class="nav-title">前言：为什么写这本书</span></a></div><div class="nav-group" data-part="基础"><div class="nav-group-title">基础</div><a class="nav-item" href="c02.html" data-id="02" data-part="基础"><span class="nav-no">02</span><span class="nav-title">NLP 基础概念</span></a><a class="nav-item" href="c03.html" data-id="03" data-part="基础"><span class="nav-no">03</span><span class="nav-title">Transformer 架构</span></a><a class="nav-item" href="c04.html" data-id="04" data-part="基础"><span class="nav-no">04</span><span class="nav-title">预训练语言模型</span></a><a class="nav-item" href="c05.html" data-id="05" data-part="基础"><span class="nav-no">05</span><span class="nav-title">大语言模型</span></a></div><div class="nav-group" data-part="实战"><div class="nav-group-title">实战</div><a class="nav-item" href="c06.html" data-id="06" data-part="实战"><span class="nav-no">06</span><span class="nav-title">动手搭建大模型（LLaMA2）</span></a><a class="nav-item" href="c07.html" data-id="07" data-part="实战"><span class="nav-no">07</span><span class="nav-title">大模型训练流程实践</span></a><a class="nav-item" href="c08.html" data-id="08" data-part="实战"><span class="nav-no">08</span><span class="nav-title">第六章实践说明</span></a><a class="nav-item" href="c09.html" data-id="09" data-part="实战"><span class="nav-no">09</span><span class="nav-title">偏好对齐专题（选读）</span><span class="nav-badge">选读</span></a><a class="nav-item" href="c10.html" data-id="10" data-part="实战"><span class="nav-no">10</span><span class="nav-title">大模型应用：评测、RAG、Agent</span></a></div><div class="nav-group" data-part="进阶"><div class="nav-group-title">进阶</div><a class="nav-item" href="c11.html" data-id="11" data-part="进阶"><span class="nav-no">11</span><span class="nav-title">大模型强化学习（Agentic RL）</span><span class="nav-badge">进阶</span></a></div><div class="nav-group" data-part="收尾"><div class="nav-group-title">收尾</div><a class="nav-item" href="c12.html" data-id="12" data-part="收尾"><span class="nav-no">12</span><span class="nav-title">毕业项目与课程复盘</span></a></div><div class="nav-group" data-part="附录"><div class="nav-group-title">附录</div><a class="nav-item" href="c13.html" data-id="13" data-part="附录"><span class="nav-no">13</span><span class="nav-title">12 周学习计划</span></a><a class="nav-item" href="c14.html" data-id="14" data-part="附录"><span class="nav-no">14</span><span class="nav-title">分章自测清单</span></a></div><div class="nav-group" data-part="拓展阅读"><div class="nav-group-title">拓展阅读</div><a class="nav-item" href="cx1.html" data-id="x1" data-part="拓展阅读"><span class="nav-no">x1</span><span class="nav-title">为什么微调 0.6B 的小模型</span></a><a class="nav-item" href="cx2.html" data-id="x2" data-part="拓展阅读"><span class="nav-no">x2</span><span class="nav-title">Transformer 整体模块设计解读</span></a><a class="nav-item active" href="cx3.html" data-id="x3" data-part="拓展阅读"><span class="nav-no">x3</span><span class="nav-title">文本数据处理详解</span></a><a class="nav-item" href="cx4.html" data-id="x4" data-part="拓展阅读"><span class="nav-no">x4</span><span class="nav-title">Qwen3-VL：超小中文多模态模型的拼接微调</span></a><a class="nav-item" href="cx5.html" data-id="x5" data-part="拓展阅读"><span class="nav-no">x5</span><span class="nav-title">S1：Thinking Budget with vLLM</span></a><a class="nav-item" href="cx6.html" data-id="x6" data-part="拓展阅读"><span class="nav-no">x6</span><span class="nav-title">CDDRS：细粒度语义增强的 RAG 检索</span></a><a class="nav-item" href="cx7.html" data-id="x7" data-part="拓展阅读"><span class="nav-no">x7</span><span class="nav-title">大模型生成 Token 的方式</span></a></div>
+  <div class="side-links">
+    <a href="c13.html">12 周计划</a>
+    <a href="c14.html">自测</a>
+    <a href="c12.html">毕业项目</a>
+    <a href="index.html">课程首页</a>
+  </div>
+</aside><div class="side-overlay" id="sideOverlay"></div><div class="main"><header class="topbar">
+  <button class="menu-btn" id="menuBtn" aria-label="打开目录">☰</button>
+  <div class="crumbs">
+    <a href="index.html">课程</a><span>/</span>
+    <span class="hide-mobile">拓展阅读</span><span class="hide-mobile">/</span>
+    <b>文本数据处理详解</b>
+  </div>
+  <div class="top-actions">
+    <label class="read-toggle" title="标记本章已读"><input type="checkbox" id="markdone"><span>本章已读</span></label>
+    <a class="top-next" href="cx4.html">下一讲 →</a>
+  </div>
+</header><main class="article" data-part="拓展阅读">
+  <div class="article-head">
+    <div class="kicker">拓展阅读 · 选读</div>
+    <h1>文本数据处理详解</h1>
+    <p class="lede">预训练语料从原始文本到训练样本的完整处理流程。</p>
+    <div class="cues"></div>
+  </div>
+  <details class="tocbox"><summary>本章目录</summary><div class="toc">
+<ul>
+<li><a href="#1">1.理解词嵌入</a></li>
+<li><a href="#2">2.分词</a></li>
+<li><a href="#3id">3.将标记转换为标记ID</a></li>
+<li><a href="#4">4.添加特殊上下文标记</a></li>
+<li><a href="#5">5.字节对编码</a></li>
+<li><a href="#6">6.使用滑动窗口进行数据采样</a></li>
+<li><a href="#7">7.创建词嵌入</a></li>
+<li><a href="#8">8.编码词位置</a></li>
+<li><a href="#_1">贡献者主页</a></li>
+</ul>
+</div>
+</details>
+  <div class="article-body"><p>本补充章节旨在对大模型数据处理做一个简单的梳理与具体的代码实现，帮助大家对于大模型的数据处理有一个更加清晰的认识。</p>
+<h2 id="1">1.理解词嵌入</h2>
+<p>在深度神经网络模型中，由于文本是分类数据，模型无法直接处理原始文本，因此需要将词语表示为连续值向量传输给模型。这一处理过程我们称之为词嵌入，其本质是将<strong>离散对象</strong>（如词语）映射到<strong>连续向量</strong>空间中的点，目的是将非数值数据转换为神经网络可处理的格式。</p>
+<p>通过将每个词映射为高维空间中的点（如“猫”=[0.2, -1.7, ...]），使语义相似的词（如“猫”和“狗”）向量距离更近，而无关词（如“猫”和“汽车”）距离更远。这种向量化表示既保留词语关系（“国王-男性+女性≈女王”），又能作为神经网络的输入，是大模型理解语言的基础。</p>
+<p>我们可以看一下下面的代码示例</p>
+<pre><code class="language-python">import torch
+import torch.nn as nn
+import torch.nn.functional as F
+from torch.utils.data import Dataset, DataLoader
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.decomposition import PCA
+import re
+
+# 示例文本（可自行修改并且测试）
+text = &quot;Hello, how are you today? I hope you are doing well.&quot;
+
+# 简单分词函数
+def tokenize(text):
+    # 按非字母数字字符分割文本，并保留分隔符
+    tokens = re.findall(r'\w+|[^\w\s]', text)
+    return tokens
+# 构建词汇表
+def build_vocab(tokens):
+    unique_tokens = sorted(set(tokens))
+    vocab = {token: i for i, token in enumerate(unique_tokens)}
+    vocab_size = len(vocab)
+    return vocab, vocab_size
+# 文本编码
+def encode_text(tokens, vocab):
+    return [vocab.get(token, vocab['&lt;unk&gt;']) for token in tokens]
+
+# 创建词嵌入模型
+class WordEmbeddingModel(nn.Module):
+    def __init__(self, vocab_size, embedding_dim):
+        super(WordEmbeddingModel, self).__init__()
+        self.embedding = nn.Embedding(vocab_size, embedding_dim)
+
+    def forward(self, inputs):
+        return self.embedding(inputs)
+
+# 可视化词向量
+def visualize_embeddings(embeddings, token_ids, vocab):
+    reverse_vocab = {i: token for token, i in vocab.items()}
+    pca = PCA(n_components=2)
+    embeddings_2d = pca.fit_transform(embeddings.detach().numpy())
+    # 绘制散点图
+    plt.figure(figsize=(10, 8))
+    for i, token_id in enumerate(token_ids):
+        plt.scatter(embeddings_2d[i, 0], embeddings_2d[i, 1], marker='o')
+        plt.annotate(reverse_vocab[token_id], 
+                     (embeddings_2d[i, 0], embeddings_2d[i, 1]),
+                     xytext=(5, 2), 
+                     textcoords='offset points',
+                     ha='right', 
+                     va='bottom')
+    plt.title('Word Embeddings Visualization')
+    plt.xlabel('Principal Component 1')
+    plt.ylabel('Principal Component 2')
+    plt.grid(True)
+    plt.savefig('word_embeddings.png')
+    plt.show()
+
+def main():
+    tokens = tokenize(text)
+    print(f&quot;Tokens: {tokens}&quot;)
+    tokens_with_special = tokens + ['&lt;pad&gt;', '&lt;unk&gt;']
+
+    # 构建词汇表
+    vocab, vocab_size = build_vocab(tokens_with_special)
+    print(f&quot;Vocabulary size: {vocab_size}&quot;)
+    print(f&quot;Vocabulary: {vocab}&quot;)
+
+    # 编码文本
+    encoded_text = encode_text(tokens, vocab)
+    print(f&quot;Encoded text: {encoded_text}&quot;)
+    input_tensor = torch.tensor(encoded_text, dtype=torch.long)
+
+    # 初始化模型
+    embedding_dim = 10  # 词向量维度，即提到的词空间
+    model = WordEmbeddingModel(vocab_size, embedding_dim)
+    # 获取词向量
+    embeddings = model(input_tensor)
+    print(f&quot;Embeddings shape: {embeddings.shape}&quot;)  # 这里应该是 [序列长度, 嵌入维度]
+
+    print(f&quot;Word vector for '{tokens[0]}': {embeddings[0].detach().numpy()}&quot;)
+    print(f&quot;Word vector for '{tokens[1]}': {embeddings[1].detach().numpy()}&quot;)
+    # 可视化词向量（仅用于低维演示，实际应用中词向量维度通常较高）
+    if embedding_dim &gt;= 2:
+        visualize_embeddings(embeddings, encoded_text, vocab)
+
+    # 计算词之间的相似度
+    print(&quot;\n词相似度分析:&quot;)
+    for i, token_i in enumerate(tokens[:5]):  # 只分析前5个词
+        for j, token_j in enumerate(tokens[:5]):
+            if i != j:
+                # 计算余弦相似度
+                sim = F.cosine_similarity(embeddings[i].unsqueeze(0), 
+                                         embeddings[j].unsqueeze(0))
+                print(f&quot; '{token_i}' 和 '{token_j}' 的相似度: {sim.item():.4f}&quot;)
+
+if __name__ == &quot;__main__&quot;:
+    main()    
+</code></pre>
+<pre><code>Tokens: ['Hello', ',', 'how', 'are', 'you', 'today', '?', 'I', 'hope', 'you', 'are', 'doing', 'well', '.']
+Vocabulary size: 14
+Vocabulary: {',': 0, '.': 1, '&lt;pad&gt;': 2, '&lt;unk&gt;': 3, '?': 4, 'Hello': 5, 'I': 6, 'are': 7, 'doing': 8, 'hope': 9, 'how': 10, 'today': 11, 'well': 12, 'you': 13}
+Encoded text: [5, 0, 10, 7, 13, 11, 4, 6, 9, 13, 7, 8, 12, 1]
+Embeddings shape: torch.Size([14, 10])
+Word vector for 'Hello': [-0.16787808 -0.46388683 -0.4728546   0.59449345 -0.23820949  0.34212282
+  0.6591729  -0.10877569  0.60686487 -1.771871  ]
+Word vector for ',': [ 0.19194137 -1.2824519   1.1420391  -0.8361696  -0.578317    0.1025617
+  1.2452478  -0.08552601  0.9869009  -0.04940421]
+</code></pre>
+<p><img alt="png" src="assets/image__output_1_1.png" /></p>
+<pre><code>词相似度分析:
+ 'Hello' 和 ',' 的相似度: 0.2132
+ 'Hello' 和 'how' 的相似度: -0.0277
+ 'Hello' 和 'are' 的相似度: 0.1024
+ 'Hello' 和 'you' 的相似度: 0.1597
+ ',' 和 'Hello' 的相似度: 0.2132
+ ',' 和 'how' 的相似度: -0.0801
+ ',' 和 'are' 的相似度: -0.6096
+ ',' 和 'you' 的相似度: 0.2355
+ 'how' 和 'Hello' 的相似度: -0.0277
+ 'how' 和 ',' 的相似度: -0.0801
+ 'how' 和 'are' 的相似度: 0.1170
+ 'how' 和 'you' 的相似度: -0.0412
+ 'are' 和 'Hello' 的相似度: 0.1024
+ 'are' 和 ',' 的相似度: -0.6096
+ 'are' 和 'how' 的相似度: 0.1170
+ 'are' 和 'you' 的相似度: 0.2203
+ 'you' 和 'Hello' 的相似度: 0.1597
+ 'you' 和 ',' 的相似度: 0.2355
+ 'you' 和 'how' 的相似度: -0.0412
+ 'you' 和 'are' 的相似度: 0.2203
+</code></pre>
+<p>这下我们就能够很清楚的在散点图中看到不同词语之间的距离。</p>
+<h2 id="2">2.分词</h2>
+<p>分词是将输入文本拆分为单个标记（可以是单词、标点符号等）的过程，举个例子，我们可以把句子“Hello, world!”拆成一小块一小块的形式，如<code>["Hello", ",", "world", "!"]</code>，使计算机能够逐块处理语言，进一步转换为模型可处理的数值形式。</p>
+<p>我们可以从简单的分词方法入手，例如使用 Python 的正则表达式（re 库）按空白字符拆分文本，但这种方法可能导致标点符号与单词粘连（如 “Hello,” 中的逗号未分离）。</p>
+<p>为此，我们可以在代码当中修改正则表达式，在空白字符、逗号、句号等处进行拆分，使单词与标点符号成为独立列表项。</p>
+<p>同时，在处理的过程中需注意保留空白字符或移除冗余空白，例如处理 Python 代码时需保留缩进，而普通文本可移除。
+值得注意的是：通常不将文本转为小写，因为大小写有助于模型区分专有名词、理解句子结构。
+实现代码如下：</p>
+<pre><code class="language-python">import re
+import tiktoken
+from collections import defaultdict
+
+class SimpleTokenizer:
+    &quot;&quot;&quot;简单分词器实现&quot;&quot;&quot;
+    def __init__(self, text=None):
+        self.vocab = {}
+        self.reverse_vocab = {}
+        self.vocab_size = 0
+        self.special_tokens = {
+            '&lt;pad&gt;': 0,
+            '&lt;unk&gt;': 1,
+            '&lt;bos&gt;': 2,
+            '&lt;eos&gt;': 3
+        }
+        if text:
+            self.build_vocab(text)
+
+    def tokenize(self, text):
+        &quot;&quot;&quot;将文本分割为标记列表&quot;&quot;&quot;
+        # 保留空白字符的分词
+        tokens = re.findall(r'\S+|\s+', text)
+        return tokens
+
+    def build_vocab(self, text):
+        &quot;&quot;&quot;构建词汇表&quot;&quot;&quot;
+        self.vocab = self.special_tokens.copy()
+        self.vocab_size = len(self.special_tokens)
+        tokens = self.tokenize(text)
+        token_counts = defaultdict(int)
+        for token in tokens:
+            token_counts[token] += 1
+        sorted_tokens = sorted(token_counts.items(), key=lambda x: (-x[1], x[0]))
+        for token, _ in sorted_tokens:
+            if token not in self.vocab:
+                self.vocab[token] = self.vocab_size
+                self.vocab_size += 1
+        self.reverse_vocab = {v: k for k, v in self.vocab.items()}
+
+    def encode(self, text):
+        &quot;&quot;&quot;将文本转换为标记ID序列&quot;&quot;&quot;
+        tokens = self.tokenize(text)
+        return [self.vocab.get(token, self.vocab['&lt;unk&gt;']) for token in tokens]
+
+    def decode(self, token_ids):
+        &quot;&quot;&quot;将标记ID序列转换回文本&quot;&quot;&quot;
+        tokens = []
+        for token_id in token_ids:
+            if token_id in self.reverse_vocab:
+                tokens.append(self.reverse_vocab[token_id])
+            else:
+                tokens.append('&lt;unk&gt;')
+        text = ''
+        prev_token = None
+        for token in tokens:
+            if prev_token and prev_token.isspace():
+                text += token
+            else:
+                text = text.rstrip() + token
+            prev_token = token
+
+        return text
+
+
+class BPETokenizer:
+    &quot;&quot;&quot;基于字节对编码(BPE)的分词器&quot;&quot;&quot;
+    def __init__(self, model_name=&quot;gpt2&quot;):
+        &quot;&quot;&quot;
+        初始化BPE分词器
+        model_name: 模型名称，如&quot;gpt2&quot;或&quot;cl100k_base&quot;(OpenAI的text-embedding-ada-002使用)
+        &quot;&quot;&quot;
+        self.encoder = tiktoken.get_encoding(model_name)
+        self.vocab_size = self.encoder.n_vocab
+
+    def tokenize(self, text):
+        &quot;&quot;&quot;将文本转换为BPE标记列表&quot;&quot;&quot;
+        token_ids = self.encoder.encode(text)
+        tokens = [self.encoder.decode_single_token_bytes(token_id) for token_id in token_ids]
+        return tokens
+
+    def encode(self, text):
+        &quot;&quot;&quot;将文本转换为BPE标记ID序列&quot;&quot;&quot;
+        return self.encoder.encode(text)
+
+    def decode(self, token_ids):
+        &quot;&quot;&quot;将BPE标记ID序列转换回文本&quot;&quot;&quot;
+        return self.encoder.decode(token_ids)
+
+if __name__ == &quot;__main__&quot;:
+    sample_text = &quot;Hello, how are you today? I hope you are doing well.&quot;
+    print(&quot;=== 简单分词器 ===&quot;)
+    simple_tokenizer = SimpleTokenizer(sample_text)
+    tokens = simple_tokenizer.tokenize(sample_text)
+    print(f&quot;分词结果: {tokens}&quot;)
+    encoded = simple_tokenizer.encode(sample_text)
+    print(f&quot;编码结果: {encoded}&quot;)
+    decoded = simple_tokenizer.decode(encoded)
+    print(f&quot;解码结果: {decoded}&quot;)
+    print(f&quot;词汇表大小: {simple_tokenizer.vocab_size}&quot;)
+    print(&quot;\n=== BPE分词器 (GPT-2) ===&quot;)
+    bpe_tokenizer = BPETokenizer(&quot;gpt2&quot;)
+    bpe_tokens = bpe_tokenizer.tokenize(sample_text)
+    print(f&quot;BPE分词结果: {bpe_tokens}&quot;)
+    bpe_encoded = bpe_tokenizer.encode(sample_text)
+    print(f&quot;BPE编码结果: {bpe_encoded}&quot;)
+    bpe_decoded = bpe_tokenizer.decode(bpe_encoded)
+    print(f&quot;BPE解码结果: {bpe_decoded}&quot;)
+    print(f&quot;BPE词汇表大小: {bpe_tokenizer.vocab_size}&quot;)    
+</code></pre>
+<pre><code>=== 简单分词器 ===
+分词结果: ['Hello,', ' ', 'how', ' ', 'are', ' ', 'you', ' ', 'today?', ' ', 'I', ' ', 'hope', ' ', 'you', ' ', 'are', ' ', 'doing', ' ', 'well.']
+编码结果: [7, 4, 11, 4, 5, 4, 6, 4, 12, 4, 8, 4, 10, 4, 6, 4, 5, 4, 9, 4, 13]
+解码结果: Hello, how are you today? I hope you are doing well.
+词汇表大小: 14
+
+=== BPE分词器 (GPT-2) ===
+BPE分词结果: [b'Hello', b',', b' how', b' are', b' you', b' today', b'?', b' I', b' hope', b' you', b' are', b' doing', b' well', b'.']
+BPE编码结果: [15496, 11, 703, 389, 345, 1909, 30, 314, 2911, 345, 389, 1804, 880, 13]
+BPE解码结果: Hello, how are you today? I hope you are doing well.
+BPE词汇表大小: 50257
+</code></pre>
+<h2 id="3id">3.将标记转换为标记ID</h2>
+<p>将标记转换为标记 ID 是连接文本与数值向量的中间步骤，其核心是构建 “词汇表”—— 一个从唯一标记到唯一整数的映射（如图 2.6 所示）。词汇表的构建过程是：从分词后的文本中提取所有唯一标记，按字母顺序排序后，为每个标记分配一个整数 ID。例如，《判决》分词后得到 1130 个唯一标记，词汇表便会将这些标记分别映射到 0 至 1129 的整数。</p>
+<p>有了词汇表，我们就能通过 “编码” 将文本转换为标记 ID（例如 “Hello” 对应某个整数），也能通过 “解码” 将标记 ID 转回文本。这一过程可通过分词器类实现，例如 SimpleTokenizerV1 包含 encode 和 decode 方法：encode 先对文本分词，再用词汇表映射为 ID；decode 则将 ID 通过反向映射转回文本，并处理标点符号前的空格问题。</p>
+<p>但需注意，若文本中出现词汇表外的标记（如 “Hello” 未出现在《判决》中），编码时会报错，这说明训练集的规模和多样性对扩展词汇表至关重要，也引出了后续处理未知词汇的需求。</p>
+<p>整体实现代码如下：</p>
+<pre><code class="language-python">import re
+from collections import Counter
+from typing import List, Dict, Tuple, Optional, Set
+class Tokenizer:
+    &quot;&quot;&quot;将文本转换为标记并映射到ID的分词器&quot;&quot;&quot;
+
+    def __init__(self, special_tokens: Optional[Dict[str, int]] = None):
+        &quot;&quot;&quot;
+        初始化分词器
+
+        Args:
+            special_tokens: 特殊标记及其ID的字典，默认为None
+        &quot;&quot;&quot;
+        self.vocab: Dict[str, int] = {}  # 词汇表: 标记 -&gt; ID
+        self.reverse_vocab: Dict[int, str] = {}  # 反向词汇表: ID -&gt; 标记
+        self.special_tokens = special_tokens or {
+            &quot;&lt;pad&gt;&quot;: 0,  # 填充标记
+            &quot;&lt;unk&gt;&quot;: 1,  # 未知标记
+            &quot;&lt;bos&gt;&quot;: 2,  # 序列开始标记
+            &quot;&lt;eos&gt;&quot;: 3   # 序列结束标记
+        }
+        self.vocab_size: int = len(self.special_tokens)  # 词汇表大小
+        # 初始化词汇表，添加特殊标记
+        for token, idx in self.special_tokens.items():
+            self.vocab[token] = idx
+            self.reverse_vocab[idx] = token
+
+    def build_vocab(self, texts: List[str], min_freq: int = 1) -&gt; None:
+        &quot;&quot;&quot;
+        从文本构建词汇表
+
+        Args:
+            texts: 文本列表
+            min_freq: 最小词频，低于此频率的词将被忽略
+        &quot;&quot;&quot;
+        # 统计词频
+        token_counts = Counter()
+        for text in texts:
+            tokens = self.tokenize(text)
+            token_counts.update(tokens)
+        # 按频率排序，频率相同则按字母顺序
+        sorted_tokens = sorted(
+            [(token, count) for token, count in token_counts.items() if count &gt;= min_freq],
+            key=lambda x: (-x[1], x[0])  
+        )
+        # 为每个标记分配ID
+        for token, _ in sorted_tokens:
+            if token not in self.vocab:
+                self.vocab[token] = self.vocab_size
+                self.reverse_vocab[self.vocab_size] = token
+                self.vocab_size += 1
+
+    def tokenize(self, text: str) -&gt; List[str]:
+        &quot;&quot;&quot;
+        将文本分割为标记列表
+
+        Args:
+            text: 输入文本
+
+        Returns:
+            标记列表
+        &quot;&quot;&quot;
+        tokens = re.findall(r'\w+|[^\w\s]|\s+', text)
+        return tokens
+
+    def encode(self, text: str, add_special_tokens: bool = False) -&gt; List[int]:
+        &quot;&quot;&quot;
+        将文本转换为标记ID列表
+
+        Args:
+            text: 输入文本
+            add_special_tokens: 是否添加特殊标记
+
+        Returns:
+            标记ID列表
+        &quot;&quot;&quot;
+        tokens = self.tokenize(text)
+        encoded = [self.vocab.get(token, self.vocab[&quot;&lt;unk&gt;&quot;]) for token in tokens]
+
+        if add_special_tokens:
+            encoded = [self.vocab[&quot;&lt;bos&gt;&quot;]] + encoded + [self.vocab[&quot;&lt;eos&gt;&quot;]]
+
+        return encoded
+
+    def decode(self, ids: List[int], remove_special_tokens: bool = False) -&gt; str:
+        &quot;&quot;&quot;
+        将标记ID列表转换回文本
+        Args:
+            ids: 标记ID列表
+            remove_special_tokens: 是否移除特殊标记
+        Returns:
+            文本
+        &quot;&quot;&quot;
+        tokens = []
+        for idx in ids:
+            if idx in self.reverse_vocab:
+                token = self.reverse_vocab[idx]
+                if remove_special_tokens and token in self.special_tokens:
+                    continue
+                tokens.append(token)
+            else:
+                tokens.append(&quot;&lt;unk&gt;&quot;)
+        text = ''.join(tokens)
+        return re.sub(r'\s+', ' ', text).strip()
+
+def test_tokenizer():
+    &quot;&quot;&quot;测试Tokenizer类的功能&quot;&quot;&quot;
+    print(&quot;===== 测试 Tokenizer =====&quot;)
+    texts = [
+        &quot;Hello, how are you today?&quot;,
+        &quot;I hope you are doing well.&quot;,
+        &quot;This is a test of the tokenizer.&quot;
+    ]
+
+    tokenizer = Tokenizer()
+    tokenizer.build_vocab(texts)
+    print(f&quot;词汇表大小: {tokenizer.vocab_size}&quot;)
+    print(f&quot;前10个词汇项: {list(tokenizer.vocab.items())[:10]}&quot;)
+    sample_text = &quot;Hello, this is a test!&quot;
+    tokens = tokenizer.tokenize(sample_text)
+    print(f&quot;\n分词结果: {tokens}&quot;)
+    encoded = tokenizer.encode(sample_text)
+    print(f&quot;编码结果: {encoded}&quot;)
+    encoded_with_special = tokenizer.encode(sample_text, add_special_tokens=True)
+    print(f&quot;带特殊标记的编码结果: {encoded_with_special}&quot;)
+    decoded = tokenizer.decode(encoded)
+    print(f&quot;解码结果: {decoded}&quot;)
+    decoded_with_special = tokenizer.decode(encoded_with_special, remove_special_tokens=True)
+    print(f&quot;移除特殊标记的解码结果: {decoded_with_special}&quot;)
+    unknown_text = &quot;This is a unicorn 🦄 test.&quot;
+    encoded_unknown = tokenizer.encode(unknown_text)
+    decoded_unknown = tokenizer.decode(encoded_unknown)
+    print(f&quot;\n包含未知词汇的文本: {unknown_text}&quot;)
+    print(f&quot;编码结果: {encoded_unknown}&quot;)
+    print(f&quot;解码结果: {decoded_unknown}&quot;)
+
+if __name__ == &quot;__main__&quot;:
+    test_tokenizer()    
+</code></pre>
+<pre><code>===== 测试 Tokenizer =====
+词汇表大小: 24
+前10个词汇项: [('&lt;pad&gt;', 0), ('&lt;unk&gt;', 1), ('&lt;bos&gt;', 2), ('&lt;eos&gt;', 3), (' ', 4), ('.', 5), ('are', 6), ('you', 7), (',', 8), ('?', 9)]
+
+分词结果: ['Hello', ',', ' ', 'this', ' ', 'is', ' ', 'a', ' ', 'test', '!']
+编码结果: [10, 8, 4, 1, 4, 17, 4, 13, 4, 19, 1]
+带特殊标记的编码结果: [2, 10, 8, 4, 1, 4, 17, 4, 13, 4, 19, 1, 3]
+解码结果: Hello, &lt;unk&gt; is a test&lt;unk&gt;
+移除特殊标记的解码结果: Hello, is a test
+
+包含未知词汇的文本: This is a unicorn 🦄 test.
+编码结果: [12, 4, 17, 4, 13, 4, 1, 4, 1, 4, 19, 5]
+解码结果: This is a &lt;unk&gt; &lt;unk&gt; test.
+</code></pre>
+<h2 id="4">4.添加特殊上下文标记</h2>
+<p>为解决未知词汇问题并增强模型对上下文的理解，需引入特殊标记。常见的特殊标记包括：&lt;|unk|&gt;（表示未知词汇）、（分隔不同文本来源）、[BOS]（序列开始）、[EOS]（序列结束）、[PAD]（填充短文本至统一长度）等。</p>
+<p>例如，修改词汇表加入 &lt;|unk|&gt; 和后，分词器（如 SimpleTokenizerV2）在遇到未知词时会自动替换为 &lt;|unk|&gt;，并在不同文本间插入作为分隔。这一调整使模型能处理未见过的词汇，并区分独立文本来源。需注意，GPT 模型通常仅使用作为分隔符和填充符，而不依赖 &lt;|unk|&gt;，因为其采用的字节对编码（BPE）分词器能通过子词分解处理未知词，这也是后续将介绍的更高效方法。</p>
+<pre><code class="language-python">import re
+from typing import List, Dict, Optional, Set
+
+class Tokenizer:
+    &quot;&quot;&quot;带有特殊上下文标记的分词器&quot;&quot;&quot;
+    def __init__(self, special_tokens: Optional[Dict[str, int]] = None):
+        &quot;&quot;&quot;
+        初始化分词器
+
+        Args:
+            special_tokens: 特殊标记及其ID的字典，默认为None
+        &quot;&quot;&quot;
+        # 设置默认特殊标记
+        self.default_special_tokens = {
+            &quot;&lt;pad&gt;&quot;: 0,  # 填充标记
+            &quot;&lt;unk&gt;&quot;: 1,  # 未知标记
+            &quot;&lt;bos&gt;&quot;: 2,  # 序列开始标记
+            &quot;&lt;eos&gt;&quot;: 3,  # 序列结束标记
+            &quot;&lt;sep&gt;&quot;: 4,  # 分隔标记
+            &quot;&lt;cls&gt;&quot;: 5,  # 分类标记
+        }
+        # 合并用户提供的特殊标记
+        self.special_tokens = {**self.default_special_tokens, **(special_tokens or {})}
+        # 初始化词汇表
+        self.vocab: Dict[str, int] = {}
+        self.reverse_vocab: Dict[int, str] = {}
+        self.vocab_size: int = len(self.special_tokens)
+        # 添加特殊标记到词汇表
+        for token, idx in self.special_tokens.items():
+            self.vocab[token] = idx
+            self.reverse_vocab[idx] = token
+
+    def build_vocab(self, texts: List[str], min_freq: int = 1) -&gt; None:
+        &quot;&quot;&quot;
+        从文本构建词汇表
+
+        Args:
+            texts: 文本列表
+            min_freq: 最小词频，低于此频率的词将被忽略
+        &quot;&quot;&quot;
+        # 统计词频
+        token_counts = {}
+        for text in texts:
+            tokens = self.tokenize(text)
+            for token in tokens:
+                token_counts[token] = token_counts.get(token, 0) + 1
+
+        # 按频率排序，频率相同则按字母顺序
+        sorted_tokens = sorted(
+            [(token, count) for token, count in token_counts.items() if count &gt;= min_freq],
+            key=lambda x: (-x[1], x[0])  # 按频率降序，字母升序
+        )
+
+        # 为每个标记分配ID
+        for token, _ in sorted_tokens:
+            if token not in self.vocab:
+                self.vocab[token] = self.vocab_size
+                self.reverse_vocab[self.vocab_size] = token
+                self.vocab_size += 1
+
+    def tokenize(self, text: str) -&gt; List[str]:
+        &quot;&quot;&quot;
+        将文本分割为标记列表
+
+        Args:
+            text: 输入文本
+
+        Returns:
+            标记列表
+        &quot;&quot;&quot;
+        # 简单的分词：按非字母数字字符分割，保留空格和标点符号
+        tokens = re.findall(r'\w+|[^\w\s]|\s+', text)
+        return tokens
+
+    def encode(self, text: str, add_special_tokens: bool = False) -&gt; List[int]:
+        &quot;&quot;&quot;
+        将文本转换为标记ID列表
+
+        Args:
+            text: 输入文本
+            add_special_tokens: 是否添加特殊标记
+
+        Returns:
+            标记ID列表
+        &quot;&quot;&quot;
+        tokens = self.tokenize(text)
+        encoded = [self.vocab.get(token, self.vocab[&quot;&lt;unk&gt;&quot;]) for token in tokens]
+        if add_special_tokens:
+            encoded = [self.vocab[&quot;&lt;bos&gt;&quot;]] + encoded + [self.vocab[&quot;&lt;eos&gt;&quot;]]
+        return encoded
+    def decode(self, ids: List[int], remove_special_tokens: bool = False) -&gt; str:
+        &quot;&quot;&quot;
+        将标记ID列表转换回文本
+        Args:
+            ids: 标记ID列表
+            remove_special_tokens: 是否移除特殊标记
+        Returns:
+            文本
+        &quot;&quot;&quot;
+        tokens = []
+        for idx in ids:
+            if idx in self.reverse_vocab:
+                token = self.reverse_vocab[idx]
+                if remove_special_tokens and token in self.special_tokens:
+                    continue
+                tokens.append(token)
+            else:
+                tokens.append(&quot;&lt;unk&gt;&quot;)
+        text = ''.join(tokens)
+        return re.sub(r'\s+', ' ', text).strip()
+
+    def add_special_token(self, token: str) -&gt; int:
+        &quot;&quot;&quot;
+        添加新的特殊标记
+        Args:
+            token: 特殊标记字符串
+        Returns:
+            新标记的ID
+        &quot;&quot;&quot;
+        if token in self.vocab:
+            return self.vocab[token]
+        new_id = self.vocab_size
+        self.vocab[token] = new_id
+        self.reverse_vocab[new_id] = token
+        self.vocab_size += 1
+        return new_id
+
+def test_special_tokens():
+    &quot;&quot;&quot;测试特殊标记的功能&quot;&quot;&quot;
+    print(&quot;===== 测试特殊标记 =====&quot;)
+    texts = [
+        &quot;Hello, how are you today?&quot;,
+        &quot;I hope you are doing well.&quot;,
+        &quot;This is a test of the tokenizer.&quot;
+    ]
+    tokenizer = Tokenizer()
+    tokenizer.build_vocab(texts)
+    sample_text = &quot;Hello, this is a test!&quot;
+    encoded = tokenizer.encode(sample_text, add_special_tokens=True)
+    decoded = tokenizer.decode(encoded, remove_special_tokens=True)
+
+    print(f&quot;原始文本: {sample_text}&quot;)
+    print(f&quot;编码结果: {encoded}&quot;)
+    print(f&quot;解码结果: {decoded}&quot;)
+    print(&quot;\n--- 测试特殊标记 ---&quot;)
+    print(f&quot;特殊标记: {tokenizer.special_tokens}&quot;)
+    # 测试&lt;bos&gt;和&lt;eos&gt;
+    encoded_with_bos_eos = tokenizer.encode(sample_text, add_special_tokens=True)
+    print(f&quot;带&lt;bos&gt;和&lt;eos&gt;的编码: {encoded_with_bos_eos}&quot;)
+    # 测试&lt;SEP&gt;标记 - 连接两个句子
+    print(&quot;\n--- 测试&lt;SEP&gt;标记 ---&quot;)
+    sentence1 = &quot;What is your name?&quot;
+    sentence2 = &quot;My name is Doubao.&quot;
+    encoded1 = tokenizer.encode(sentence1)
+    encoded2 = tokenizer.encode(sentence2)
+    # 添加&lt;SEP&gt;标记
+    encoded_combined = [tokenizer.vocab[&quot;&lt;bos&gt;&quot;]] + \
+                       encoded1 + \
+                       [tokenizer.vocab[&quot;&lt;sep&gt;&quot;]] + \
+                       encoded2 + \
+                       [tokenizer.vocab[&quot;&lt;eos&gt;&quot;]]
+    decoded_combined = tokenizer.decode(encoded_combined, remove_special_tokens=True)
+    print(f&quot;句子1: {sentence1}&quot;)
+    print(f&quot;句子2: {sentence2}&quot;)
+    print(f&quot;合并后的编码: {encoded_combined}&quot;)
+    print(f&quot;合并后的解码: {decoded_combined}&quot;)
+    # 测试添加新的特殊标记
+    print(&quot;\n--- 测试添加新的特殊标记 ---&quot;)
+    new_token = &quot;&lt;mask&gt;&quot;
+    new_token_id = tokenizer.add_special_token(new_token)
+    print(f&quot;添加新特殊标记: {new_token} (ID: {new_token_id})&quot;)
+
+    # 测试使用新的特殊标记
+    masked_text = &quot;This is a &lt;mask&gt; sentence.&quot;
+    encoded_masked = tokenizer.encode(masked_text, add_special_tokens=True)
+    decoded_masked = tokenizer.decode(encoded_masked, remove_special_tokens=False)
+
+    print(f&quot;带&lt;mask&gt;的文本: {masked_text}&quot;)
+    print(f&quot;编码结果: {encoded_masked}&quot;)
+    print(f&quot;解码结果: {decoded_masked}&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    test_special_tokens()    
+</code></pre>
+<pre><code>===== 测试特殊标记 =====
+原始文本: Hello, this is a test!
+编码结果: [2, 12, 10, 6, 1, 6, 19, 6, 15, 6, 21, 1, 3]
+解码结果: Hello, is a test
+
+--- 测试特殊标记 ---
+特殊标记: {'&lt;pad&gt;': 0, '&lt;unk&gt;': 1, '&lt;bos&gt;': 2, '&lt;eos&gt;': 3, '&lt;sep&gt;': 4, '&lt;cls&gt;': 5}
+带&lt;bos&gt;和&lt;eos&gt;的编码: [2, 12, 10, 6, 1, 6, 19, 6, 15, 6, 21, 1, 3]
+
+--- 测试&lt;SEP&gt;标记 ---
+句子1: What is your name?
+句子2: My name is Doubao.
+合并后的编码: [2, 1, 6, 19, 6, 1, 6, 1, 11, 4, 1, 6, 1, 6, 19, 6, 1, 7, 3]
+合并后的解码: is ? is .
+
+--- 测试添加新的特殊标记 ---
+添加新特殊标记: &lt;mask&gt; (ID: 26)
+带&lt;mask&gt;的文本: This is a &lt;mask&gt; sentence.
+编码结果: [2, 14, 6, 19, 6, 15, 6, 1, 1, 1, 6, 1, 7, 3]
+解码结果: &lt;bos&gt;This is a &lt;unk&gt;&lt;unk&gt;&lt;unk&gt; &lt;unk&gt;.&lt;eos&gt;
+</code></pre>
+<h2 id="5">5.字节对编码</h2>
+<p>字节对编码（BPE）是一种高级分词方法，被 GPT-2、GPT-3 等主流 LLMs 采用，其核心优势是能处理未知词汇 —— 将未见过的单词分解为子词单元（如图 2.11 所示）。例如，“someunknownPlace” 可拆分为已知的子词标记，无需依赖 &lt;|unk|&gt;。</p>
+<p>BPE 的实现可借助 tiktoken 库（OpenAI 开源），其基于 Rust 实现，高效且兼容 GPT 模型的分词逻辑。使用时，先通过 tiktoken.get_encoding ("gpt2") 实例化分词器，再用 encode 方法将文本转换为标记 ID，decode 方法则可还原文本。例如，“Hello, do you like tea?” 经 BPE 编码后，会生成一系列整数 ID，解码后能准确还原原始文本，即使包含 “someunknownPlace” 这类未知词，也能通过子词拆分正确处理。</p>
+<p>BPE 的词汇表规模固定（如 GPT-2 为 50257），通过迭代合并高频字符或子词构建，既控制了词汇表大小，又能覆盖几乎所有可能的文本，是平衡效率与泛化能力的理想选择。</p>
+<pre><code class="language-python">import re
+import tiktoken
+from collections import defaultdict, Counter
+from typing import List, Dict, Tuple, Optional, Set, Union
+
+class SimpleBPETokenizer:
+    &quot;&quot;&quot;简单实现的BPE分词器&quot;&quot;&quot;
+
+    def __init__(self, vocab_size: int = 100):
+        &quot;&quot;&quot;
+        初始化BPE分词器
+
+        Args:
+            vocab_size: 目标词汇表大小
+        &quot;&quot;&quot;
+        self.vocab_size = vocab_size
+        self.vocab = {}  # 词汇表: 标记 -&gt; ID
+        self.reverse_vocab = {}  # 反向词汇表: ID -&gt; 标记
+        self.bpe_ranks = {}  # BPE合并规则的优先级
+        self.special_tokens = {
+            &quot;&lt;pad&gt;&quot;: 0,
+            &quot;&lt;unk&gt;&quot;: 1,
+            &quot;&lt;bos&gt;&quot;: 2,
+            &quot;&lt;eos&gt;&quot;: 3
+        }
+        self.vocab_size_actual = len(self.special_tokens)
+
+        # 初始化词汇表，添加特殊标记
+        for token, idx in self.special_tokens.items():
+            self.vocab[token] = idx
+            self.reverse_vocab[idx] = token
+
+    def _get_stats(self, pairs: Dict[Tuple[str, str], int]) -&gt; Dict[Tuple[str, str], int]:
+        &quot;&quot;&quot;计算所有相邻字节对的频率&quot;&quot;&quot;
+        stats = defaultdict(int)
+        for word, freq in pairs.items():
+            symbols = word.split()
+            for i in range(len(symbols) - 1):
+                stats[symbols[i], symbols[i + 1]] += freq
+        return stats
+
+    def _merge_vocab(self, pair: Tuple[str, str], v_in: Dict[str, int]) -&gt; Dict[str, int]:
+        &quot;&quot;&quot;合并最频繁的字节对&quot;&quot;&quot;
+        v_out = {}
+        bigram = re.escape(' '.join(pair))
+        p = re.compile(r'(?&lt;!\S)' + bigram + r'(?!\S)')
+        for word in v_in:
+            w_out = p.sub(''.join(pair), word)
+            v_out[w_out] = v_in[word]
+        return v_out
+
+    def _word_to_pairs(self, word: str) -&gt; Set[Tuple[str, str]]:
+        &quot;&quot;&quot;将单词拆分为相邻字节对&quot;&quot;&quot;
+        symbols = word.split()
+        pairs = set()
+        if len(symbols) &lt; 2:
+            return pairs
+        for i in range(len(symbols) - 1):
+            pairs.add((symbols[i], symbols[i + 1]))
+        return pairs
+
+    def build_vocab(self, texts: List[str]) -&gt; None:
+        &quot;&quot;&quot;
+        从文本构建BPE词汇表
+
+        Args:
+            texts: 文本列表
+        &quot;&quot;&quot;
+        # 初始化词汇表，包含所有单个字符
+        token_counts = Counter()
+        for text in texts:
+            # 将文本拆分为字符，用空格分隔
+            words = [' '.join(list(text))]
+            for word in words:
+                token_counts[word] += 1
+
+        # 统计初始的字符词汇表
+        chars = set()
+        for text in texts:
+            chars.update(text)
+
+        # 添加字符到词汇表
+        for char in sorted(chars):
+            if char not in self.vocab:
+                self.vocab[char] = self.vocab_size_actual
+                self.reverse_vocab[self.vocab_size_actual] = char
+                self.vocab_size_actual += 1
+
+        # 开始BPE合并过程
+        num_merges = self.vocab_size - self.vocab_size_actual
+        if num_merges &lt;= 0:
+            return
+
+        pairs = token_counts.copy()
+        for i in range(num_merges):
+            # 计算所有相邻字节对的频率
+            stats = self._get_stats(pairs)
+            if not stats:
+                break
+
+            # 选择最频繁的字节对
+            best = max(stats, key=stats.get)
+
+            # 记录合并规则的优先级
+            self.bpe_ranks[best] = i
+
+            # 合并词汇表中的字节对
+            pairs = self._merge_vocab(best, pairs)
+
+            # 将新合并的标记添加到词汇表
+            new_token = ''.join(best)
+            if new_token not in self.vocab:
+                self.vocab[new_token] = self.vocab_size_actual
+                self.reverse_vocab[self.vocab_size_actual] = new_token
+                self.vocab_size_actual += 1
+
+    def _get_pairs(self, word: List[str]) -&gt; Set[Tuple[str, str]]:
+        &quot;&quot;&quot;获取单词中所有相邻标记对&quot;&quot;&quot;
+        pairs = set()
+        prev_char = word[0]
+        for char in word[1:]:
+            pairs.add((prev_char, char))
+            prev_char = char
+        return pairs
+
+    def bpe(self, token: str) -&gt; List[str]:
+        &quot;&quot;&quot;
+        对单个标记应用BPE算法
+
+        Args:
+            token: 输入标记
+
+        Returns:
+            BPE分词后的标记列表
+        &quot;&quot;&quot;
+        if token in self.special_tokens:
+            return [token]
+
+        word = list(token)
+        if len(word) == 0:
+            return []
+        if len(word) == 1:
+            return [word[0]]
+
+        pairs = self._get_pairs(word)
+
+        while True:
+            # 找到优先级最高的字节对
+            bigram = min(pairs, key=lambda pair: self.bpe_ranks.get(pair, float('inf')))
+            if bigram not in self.bpe_ranks:
+                break
+
+            first, second = bigram
+            new_word = []
+            i = 0
+            while i &lt; len(word):
+                try:
+                    j = word.index(first, i)
+                    new_word.extend(word[i:j])
+                    i = j
+                except:
+                    new_word.extend(word[i:])
+                    break
+
+                if i &lt; len(word) - 1 and word[i + 1] == second:
+                    new_word.append(first + second)
+                    i += 2
+                else:
+                    new_word.append(word[i])
+                    i += 1
+
+            word = new_word
+            if len(word) == 1:
+                break
+            else:
+                pairs = self._get_pairs(word)
+
+        return word
+
+    def tokenize(self, text: str) -&gt; List[str]:
+        &quot;&quot;&quot;
+        将文本分词为BPE标记
+
+        Args:
+            text: 输入文本
+
+        Returns:
+            BPE标记列表
+        &quot;&quot;&quot;
+        tokens = []
+        for token in text.split():
+            if token in self.special_tokens:
+                tokens.append(token)
+            else:
+                tokens.extend(self.bpe(token))
+        return tokens
+
+    def encode(self, text: str, add_special_tokens: bool = False) -&gt; List[int]:
+        &quot;&quot;&quot;
+        将文本编码为BPE标记ID列表
+
+        Args:
+            text: 输入文本
+            add_special_tokens: 是否添加特殊标记
+
+        Returns:
+            BPE标记ID列表
+        &quot;&quot;&quot;
+        tokens = self.tokenize(text)
+        encoded = [self.vocab.get(token, self.vocab[&quot;&lt;unk&gt;&quot;]) for token in tokens]
+
+        if add_special_tokens:
+            encoded = [self.vocab[&quot;&lt;bos&gt;&quot;]] + encoded + [self.vocab[&quot;&lt;eos&gt;&quot;]]
+
+        return encoded
+
+    def decode(self, ids: List[int], remove_special_tokens: bool = False) -&gt; str:
+        &quot;&quot;&quot;
+        将BPE标记ID列表解码为文本
+
+        Args:
+            ids: BPE标记ID列表
+            remove_special_tokens: 是否移除特殊标记
+
+        Returns:
+            解码后的文本
+        &quot;&quot;&quot;
+        tokens = []
+        for idx in ids:
+            if idx in self.reverse_vocab:
+                token = self.reverse_vocab[idx]
+                if remove_special_tokens and token in self.special_tokens:
+                    continue
+                tokens.append(token)
+            else:
+                tokens.append(&quot;&lt;unk&gt;&quot;)
+
+        # 简单的后处理：合并标记
+        text = ''.join(tokens)
+        return text
+
+
+# 测试代码
+def test_simple_bpe_tokenizer():
+    &quot;&quot;&quot;测试简单实现的BPE分词器&quot;&quot;&quot;
+    print(&quot;===== 测试简单BPE分词器 =====&quot;)
+
+    # 示例文本
+    texts = [
+        &quot;Hello, how are you today?&quot;,
+        &quot;I hope you are doing well.&quot;,
+        &quot;This is a test of the BPE tokenizer.&quot;
+    ]
+
+    # 初始化BPE分词器
+    tokenizer = SimpleBPETokenizer(vocab_size=50)
+
+    # 构建词汇表
+    tokenizer.build_vocab(texts)
+
+    print(f&quot;词汇表大小: {tokenizer.vocab_size_actual}&quot;)
+    print(f&quot;前10个词汇项: {list(tokenizer.vocab.items())[:10]}&quot;)
+
+    # 测试分词
+    sample_text = &quot;Hello, this is a test!&quot;
+    tokens = tokenizer.tokenize(sample_text)
+    print(f&quot;\n分词结果: {tokens}&quot;)
+
+    # 测试编码
+    encoded = tokenizer.encode(sample_text, add_special_tokens=True)
+    print(f&quot;编码结果: {encoded}&quot;)
+
+    # 测试解码
+    decoded = tokenizer.decode(encoded, remove_special_tokens=True)
+    print(f&quot;解码结果: {decoded}&quot;)
+
+    # 测试包含未知词汇的文本
+    unknown_text = &quot;This is a unicorn 🦄 test.&quot;
+    encoded_unknown = tokenizer.encode(unknown_text)
+    decoded_unknown = tokenizer.decode(encoded_unknown)
+    print(f&quot;\n包含未知词汇的文本: {unknown_text}&quot;)
+    print(f&quot;编码结果: {encoded_unknown}&quot;)
+    print(f&quot;解码结果: {decoded_unknown}&quot;)
+
+    print(&quot;\n所有测试完成!&quot;)
+
+
+def test_tiktoken_bpe():
+    &quot;&quot;&quot;测试tiktoken库的BPE分词器&quot;&quot;&quot;
+    print(&quot;\n===== 测试tiktoken BPE分词器 =====&quot;)
+
+    # 初始化tiktoken BPE分词器
+    try:
+        tokenizer = tiktoken.get_encoding(&quot;gpt2&quot;)
+    except KeyError:
+        # 如果没有安装gpt2编码，尝试使用cl100k_base (用于text-embedding-ada-002)
+        tokenizer = tiktoken.get_encoding(&quot;cl100k_base&quot;)
+
+    print(f&quot;词汇表大小: {tokenizer.n_vocab}&quot;)
+
+    # 测试分词
+    sample_text = &quot;Hello, this is a test!&quot;
+    tokens = tokenizer.encode(sample_text)
+    print(f&quot;\n编码结果 (ID): {tokens}&quot;)
+
+    # 转换ID为字节
+    token_bytes = [tokenizer.decode_single_token_bytes(token) for token in tokens]
+    print(f&quot;编码结果 (字节): {token_bytes}&quot;)
+
+    # 测试解码
+    decoded = tokenizer.decode(tokens)
+    print(f&quot;解码结果: {decoded}&quot;)
+
+    # 测试包含未知词汇的文本
+    unknown_text = &quot;This is a unicorn 🦄 test.&quot;
+    encoded_unknown = tokenizer.encode(unknown_text)
+    decoded_unknown = tokenizer.decode(encoded_unknown)
+    print(f&quot;\n包含未知词汇的文本: {unknown_text}&quot;)
+    print(f&quot;编码结果: {encoded_unknown}&quot;)
+    print(f&quot;解码结果: {decoded_unknown}&quot;)
+
+    # 计算文本的token数量
+    print(f&quot;\n文本 '{sample_text}' 的token数量: {len(tokens)}&quot;)
+
+if __name__ == &quot;__main__&quot;:
+    test_simple_bpe_tokenizer()
+    test_tiktoken_bpe()    
+</code></pre>
+<pre><code>===== 测试简单BPE分词器 =====
+词汇表大小: 46
+前10个词汇项: [('&lt;pad&gt;', 0), ('&lt;unk&gt;', 1), ('&lt;bos&gt;', 2), ('&lt;eos&gt;', 3), (' ', 4), (',', 5), ('.', 6), ('?', 7), ('B', 8), ('E', 9)]
+
+分词结果: ['Hello,', 't', 'h', 'is', 'is', 'a', 't', 'e', 's', 't', '!']
+编码结果: [2, 44, 28, 19, 41, 41, 14, 28, 16, 27, 28, 1, 3]
+解码结果: Hello,thisisatest
+
+包含未知词汇的文本: This is a unicorn 🦄 test.
+编码结果: [13, 19, 41, 41, 14, 29, 23, 20, 1, 24, 26, 23, 1, 28, 16, 27, 28, 6]
+解码结果: Thisisauni&lt;unk&gt;orn&lt;unk&gt;test.
+
+所有测试完成!
+
+===== 测试tiktoken BPE分词器 =====
+词汇表大小: 50257
+
+编码结果 (ID): [15496, 11, 428, 318, 257, 1332, 0]
+编码结果 (字节): [b'Hello', b',', b' this', b' is', b' a', b' test', b'!']
+解码结果: Hello, this is a test!
+
+包含未知词汇的文本: This is a unicorn 🦄 test.
+编码结果: [1212, 318, 257, 44986, 12520, 99, 226, 1332, 13]
+解码结果: This is a unicorn 🦄 test.
+
+文本 'Hello, this is a test!' 的token数量: 7
+</code></pre>
+<h2 id="6">6.使用滑动窗口进行数据采样</h2>
+<p>LLMs 通过 “下一个词预测” 任务预训练，即给定输入文本块，预测紧随其后的下一个词（如图 2.12 所示）。为生成训练所需的输入 - 目标对，需采用 “滑动窗口” 方法：在分词后的文本上滑动固定大小的窗口，窗口内的文本作为输入，窗口右侧紧邻的词作为目标（输入右移一位即为目标）。</p>
+<p>例如，若窗口大小（上下文长度）为 4，输入为 [标记 1, 标记 2, 标记 3, 标记 4]，则目标为 [标记 2, 标记 3, 标记 4, 标记 5]。为高效生成批量样本，可结合 PyTorch 的 Dataset 和 DataLoader：Dataset 负责按窗口滑动生成输入 - 目标对，DataLoader 则将这些对打包为批次（如图 2.13 所示），支持设置批次大小、步长（窗口移动距离）等参数。</p>
+<p>步长决定样本重叠程度：步长为 1 时，相邻样本高度重叠；步长等于窗口大小时，样本无重叠。合理设置步长可平衡数据利用率与过拟合风险，最终生成的输入 - 目标对以张量形式输入模型，为训练提供数据支持。</p>
+<pre><code class="language-python">import torch
+from torch.utils.data import Dataset, DataLoader
+from typing import List, Tuple, Optional
+
+class TextWindowDataset(Dataset):
+    &quot;&quot;&quot;使用滑动窗口对文本进行采样的数据集&quot;&quot;&quot;
+
+    def __init__(self, 
+                 text: List[int], 
+                 context_length: int, 
+                 stride: int = 1,
+                 pad_id: int = 0):
+        &quot;&quot;&quot;
+        初始化文本窗口数据集
+
+        Args:
+            text: 已编码的文本（整数列表）
+            context_length: 上下文长度（窗口大小）
+            stride: 滑动窗口的步长，默认为1
+            pad_id: 填充标记的ID
+        &quot;&quot;&quot;
+        self.text = text
+        self.context_length = context_length
+        self.stride = stride
+        self.pad_id = pad_id
+
+        # 计算有效样本数量
+        self.num_samples = max(0, (len(text) - context_length) // stride + 1)
+
+    def __len__(self) -&gt; int:
+        &quot;&quot;&quot;返回数据集的样本数量&quot;&quot;&quot;
+        return self.num_samples
+
+    def __getitem__(self, idx: int) -&gt; Tuple[torch.Tensor, torch.Tensor]:
+        &quot;&quot;&quot;
+        获取单个样本
+
+        Args:
+            idx: 样本索引
+
+        Returns:
+            元组(inputs, targets)，其中inputs是输入序列，targets是目标序列
+        &quot;&quot;&quot;
+        # 计算窗口起始位置
+        start = idx * self.stride
+
+        # 确保窗口不超出文本长度
+        end = start + self.context_length
+        if end &gt; len(self.text):
+            # 截取最后可能的有效窗口
+            end = len(self.text)
+            start = end - self.context_length
+
+        # 提取输入序列和目标序列
+        inputs = self.text[start:end]
+        targets = self.text[start+1:end+1]  # 目标是输入的下一个标记
+
+        # 如果目标序列长度不足，用pad_id填充
+        if len(targets) &lt; self.context_length:
+            targets = targets + [self.pad_id] * (self.context_length - len(targets))
+
+        # 转换为张量
+        inputs = torch.tensor(inputs, dtype=torch.long)
+        targets = torch.tensor(targets, dtype=torch.long)
+
+        return inputs, targets
+
+
+def create_data_loader(text: List[int], 
+                       context_length: int, 
+                       batch_size: int, 
+                       stride: int = 1,
+                       shuffle: bool = False) -&gt; DataLoader:
+    &quot;&quot;&quot;
+    创建文本窗口数据加载器
+
+    Args:
+        text: 已编码的文本（整数列表）
+        context_length: 上下文长度
+        batch_size: 批次大小
+        stride: 滑动窗口步长
+        shuffle: 是否打乱数据
+
+    Returns:
+        数据加载器
+    &quot;&quot;&quot;
+    dataset = TextWindowDataset(
+        text=text,
+        context_length=context_length,
+        stride=stride
+    )
+
+    data_loader = DataLoader(
+        dataset,
+        batch_size=batch_size,
+        shuffle=shuffle
+    )
+
+    return data_loader
+
+
+# 测试代码
+def test_sliding_window():
+    &quot;&quot;&quot;测试滑动窗口数据采样&quot;&quot;&quot;
+    print(&quot;===== 测试滑动窗口数据采样 =====&quot;)
+
+    # 示例文本（已编码）
+    encoded_text = [101, 102, 103, 104, 105, 106, 107, 108, 109, 110]
+    print(f&quot;原始文本: {encoded_text}&quot;)
+
+    # 参数设置
+    context_length = 4
+    stride = 2
+    batch_size = 2
+
+    # 创建数据集
+    dataset = TextWindowDataset(
+        text=encoded_text,
+        context_length=context_length,
+        stride=stride
+    )
+
+    # 打印数据集信息
+    print(f&quot;\n数据集大小: {len(dataset)}&quot;)
+
+    # 测试获取单个样本
+    print(&quot;\n--- 测试获取单个样本 ---&quot;)
+    for i in range(min(3, len(dataset))):
+        inputs, targets = dataset[i]
+        print(f&quot;样本 {i}:&quot;)
+        print(f&quot;  输入: {inputs}&quot;)
+        print(f&quot;  目标: {targets}&quot;)
+
+    # 创建数据加载器
+    data_loader = create_data_loader(
+        text=encoded_text,
+        context_length=context_length,
+        batch_size=batch_size,
+        stride=stride,
+        shuffle=False
+    )
+
+    # 测试批次数据
+    print(&quot;\n--- 测试批次数据 ---&quot;)
+    for i, (batch_inputs, batch_targets) in enumerate(data_loader):
+        print(f&quot;批次 {i}:&quot;)
+        print(f&quot;  输入形状: {batch_inputs.shape}&quot;)
+        print(f&quot;  输入数据:&quot;)
+        print(batch_inputs)
+        print(f&quot;  目标形状: {batch_targets.shape}&quot;)
+        print(f&quot;  目标数据:&quot;)
+        print(batch_targets)
+
+    # 测试不同步长
+    print(&quot;\n--- 测试不同步长 ---&quot;)
+    for stride in [1, 2, 3]:
+        dataset = TextWindowDataset(
+            text=encoded_text,
+            context_length=context_length,
+            stride=stride
+        )
+        print(f&quot;步长为 {stride} 时的样本数: {len(dataset)}&quot;)
+
+        # 打印前两个样本
+        if len(dataset) &gt; 0:
+            inputs, targets = dataset[0]
+            print(f&quot;  第一个样本输入: {inputs}&quot;)
+            print(f&quot;  第一个样本目标: {targets}&quot;)
+
+        if len(dataset) &gt; 1:
+            inputs, targets = dataset[1]
+            print(f&quot;  第二个样本输入: {inputs}&quot;)
+            print(f&quot;  第二个样本目标: {targets}&quot;)
+if __name__ == &quot;__main__&quot;:
+    test_sliding_window()
+</code></pre>
+<pre><code>===== 测试滑动窗口数据采样 =====
+原始文本: [101, 102, 103, 104, 105, 106, 107, 108, 109, 110]
+
+数据集大小: 4
+
+--- 测试获取单个样本 ---
+样本 0:
+  输入: tensor([101, 102, 103, 104])
+  目标: tensor([102, 103, 104, 105])
+样本 1:
+  输入: tensor([103, 104, 105, 106])
+  目标: tensor([104, 105, 106, 107])
+样本 2:
+  输入: tensor([105, 106, 107, 108])
+  目标: tensor([106, 107, 108, 109])
+
+--- 测试批次数据 ---
+批次 0:
+  输入形状: torch.Size([2, 4])
+  输入数据:
+tensor([[101, 102, 103, 104],
+        [103, 104, 105, 106]])
+  目标形状: torch.Size([2, 4])
+  目标数据:
+tensor([[102, 103, 104, 105],
+        [104, 105, 106, 107]])
+批次 1:
+  输入形状: torch.Size([2, 4])
+  输入数据:
+tensor([[105, 106, 107, 108],
+        [107, 108, 109, 110]])
+  目标形状: torch.Size([2, 4])
+  目标数据:
+tensor([[106, 107, 108, 109],
+        [108, 109, 110,   0]])
+
+--- 测试不同步长 ---
+步长为 1 时的样本数: 7
+  第一个样本输入: tensor([101, 102, 103, 104])
+  第一个样本目标: tensor([102, 103, 104, 105])
+  第二个样本输入: tensor([102, 103, 104, 105])
+  第二个样本目标: tensor([103, 104, 105, 106])
+步长为 2 时的样本数: 4
+  第一个样本输入: tensor([101, 102, 103, 104])
+  第一个样本目标: tensor([102, 103, 104, 105])
+  第二个样本输入: tensor([103, 104, 105, 106])
+  第二个样本目标: tensor([104, 105, 106, 107])
+步长为 3 时的样本数: 3
+  第一个样本输入: tensor([101, 102, 103, 104])
+  第一个样本目标: tensor([102, 103, 104, 105])
+  第二个样本输入: tensor([104, 105, 106, 107])
+  第二个样本目标: tensor([105, 106, 107, 108])
+</code></pre>
+<h2 id="7">7.创建词嵌入</h2>
+<p>词嵌入是将标记 ID 转换为连续向量的过程，是 LLM 处理文本的最终数值形式（如图 2.15 所示）。神经网络需连续向量进行运算，因此需通过 “嵌入层” 实现这一转换。嵌入层本质是一个权重矩阵：行数等于词汇表大小，列数为嵌入维度（如 3 维、256 维），每个标记 ID 对应矩阵中的一行，即该标记的嵌入向量。</p>
+<p>例如，词汇表大小为 6、嵌入维度为 3 的嵌入层，其权重矩阵为 6×3 的随机初始化矩阵（训练中会优化）。当输入标记 ID 为 [2, 3, 5, 1] 时，嵌入层会提取矩阵中对应行，得到 4×3 的嵌入向量矩阵。</p>
+<p>在 PyTorch 中，可通过 torch.nn.Embedding 实现嵌入层，其核心是 “查找操作”—— 根据 ID 快速检索对应嵌入向量。嵌入维度需权衡：更高维度（如 GPT-3 的 12288 维）能捕捉更多语义，但计算成本更高；较低维度（如 256 维）适合实验。嵌入层的权重会通过训练不断优化，使向量能更好地表示标记的语义和上下文</p>
+<pre><code class="language-python">import torch
+import torch.nn as nn
+import torch.optim as optim
+from torch.utils.data import Dataset, DataLoader
+import numpy as np
+from typing import List, Dict, Tuple, Optional, Set
+
+class Vocabulary:
+    &quot;&quot;&quot;词汇表管理类&quot;&quot;&quot;
+
+    def __init__(self, special_tokens: Optional[Dict[str, int]] = None):
+        &quot;&quot;&quot;
+        初始化词汇表
+
+        Args:
+            special_tokens: 特殊标记及其ID的字典
+        &quot;&quot;&quot;
+        self.token_to_idx = special_tokens or {
+            &quot;&lt;pad&gt;&quot;: 0,
+            &quot;&lt;unk&gt;&quot;: 1,
+            &quot;&lt;bos&gt;&quot;: 2,
+            &quot;&lt;eos&gt;&quot;: 3
+        }
+        self.idx_to_token = {v: k for k, v in self.token_to_idx.items()}
+        self.vocab_size = len(self.token_to_idx)
+
+    def add_token(self, token: str) -&gt; int:
+        &quot;&quot;&quot;
+        添加标记到词汇表
+
+        Args:
+            token: 要添加的标记
+
+        Returns:
+            标记的ID
+        &quot;&quot;&quot;
+        if token not in self.token_to_idx:
+            self.token_to_idx[token] = self.vocab_size
+            self.idx_to_token[self.vocab_size] = token
+            self.vocab_size += 1
+        return self.token_to_idx[token]
+
+    def build_from_texts(self, texts: List[List[str]]) -&gt; None:
+        &quot;&quot;&quot;
+        从文本列表构建词汇表
+
+        Args:
+            texts: 文本列表，每个文本是标记列表
+        &quot;&quot;&quot;
+        for text in texts:
+            for token in text:
+                self.add_token(token)
+
+    def encode(self, tokens: List[str]) -&gt; List[int]:
+        &quot;&quot;&quot;
+        将标记列表编码为ID列表
+
+        Args:
+            tokens: 标记列表
+
+        Returns:
+            ID列表
+        &quot;&quot;&quot;
+        return [self.token_to_idx.get(token, self.token_to_idx[&quot;&lt;unk&gt;&quot;]) for token in tokens]
+
+    def decode(self, ids: List[int]) -&gt; List[str]:
+        &quot;&quot;&quot;
+        将ID列表解码为标记列表
+
+        Args:
+            ids: ID列表
+
+        Returns:
+            标记列表
+        &quot;&quot;&quot;
+        return [self.idx_to_token.get(idx, &quot;&lt;unk&gt;&quot;) for idx in ids]
+
+
+class CBOWDataset(Dataset):
+    &quot;&quot;&quot;连续词袋模型(CBOW)的数据集&quot;&quot;&quot;
+
+    def __init__(self, texts: List[List[str]], vocab: Vocabulary, context_size: int = 2):
+        &quot;&quot;&quot;
+        初始化CBOW数据集
+
+        Args:
+            texts: 文本列表，每个文本是标记列表
+            vocab: 词汇表
+            context_size: 上下文大小(每侧的词数)
+        &quot;&quot;&quot;
+        self.context_size = context_size
+        self.vocab = vocab
+        self.data = []
+
+        # 构建训练样本
+        for text in texts:
+            encoded_text = vocab.encode(text)
+            for i in range(context_size, len(encoded_text) - context_size):
+                context = []
+                # 收集左右上下文
+                for j in range(-context_size, context_size + 1):
+                    if j != 0:  # 跳过中心词
+                        context.append(encoded_text[i + j])
+                target = encoded_text[i]  # 中心词
+                self.data.append((context, target))
+
+    def __len__(self) -&gt; int:
+        &quot;&quot;&quot;返回数据集大小&quot;&quot;&quot;
+        return len(self.data)
+
+    def __getitem__(self, idx: int) -&gt; Tuple[torch.Tensor, torch.Tensor]:
+        &quot;&quot;&quot;
+        获取单个样本
+
+        Args:
+            idx: 样本索引
+
+        Returns:
+            元组(context, target)，其中context是上下文词ID，target是目标词ID
+        &quot;&quot;&quot;
+        context, target = self.data[idx]
+        return torch.tensor(context, dtype=torch.long), torch.tensor(target, dtype=torch.long)
+
+
+class CBOW(nn.Module):
+    &quot;&quot;&quot;连续词袋模型(CBOW)&quot;&quot;&quot;
+
+    def __init__(self, vocab_size: int, embedding_dim: int):
+        &quot;&quot;&quot;
+        初始化CBOW模型
+
+        Args:
+            vocab_size: 词汇表大小
+            embedding_dim: 嵌入维度
+        &quot;&quot;&quot;
+        super(CBOW, self).__init__()
+        self.embeddings = nn.Embedding(vocab_size, embedding_dim)
+        self.linear = nn.Linear(embedding_dim, vocab_size)
+
+    def forward(self, inputs: torch.Tensor) -&gt; torch.Tensor:
+        &quot;&quot;&quot;
+        前向传播
+
+        Args:
+            inputs: 输入张量，形状为[batch_size, context_size*2]
+
+        Returns:
+            输出张量，形状为[batch_size, vocab_size]
+        &quot;&quot;&quot;
+        # 获取上下文词的嵌入
+        embeds = self.embeddings(inputs)
+        # 对上下文嵌入取平均
+        context_mean = torch.mean(embeds, dim=1)
+        # 通过线性层预测中心词
+        output = self.linear(context_mean)
+        return output
+
+
+def train_cbow_model(texts: List[List[str]], embedding_dim: int = 100, 
+                     context_size: int = 2, epochs: int = 10, 
+                     batch_size: int = 32, lr: float = 0.01) -&gt; nn.Embedding:
+    &quot;&quot;&quot;
+    训练CBOW模型并返回词嵌入
+
+    Args:
+        texts: 文本列表，每个文本是标记列表
+        embedding_dim: 嵌入维度
+        context_size: 上下文大小
+        epochs: 训练轮数
+        batch_size: 批次大小
+        lr: 学习率
+
+    Returns:
+        训练好的词嵌入层
+    &quot;&quot;&quot;
+    # 构建词汇表
+    vocab = Vocabulary()
+    vocab.build_from_texts(texts)
+
+    # 创建数据集和数据加载器
+    dataset = CBOWDataset(texts, vocab, context_size)
+    dataloader = DataLoader(dataset, batch_size=batch_size, shuffle=True)
+
+    # 初始化模型、损失函数和优化器
+    model = CBOW(vocab.vocab_size, embedding_dim)
+    criterion = nn.CrossEntropyLoss()
+    optimizer = optim.Adam(model.parameters(), lr=lr)
+
+    # 训练模型
+    for epoch in range(epochs):
+        total_loss = 0
+        for context, target in dataloader:
+            # 前向传播
+            output = model(context)
+            loss = criterion(output, target)
+
+            # 反向传播和优化
+            optimizer.zero_grad()
+            loss.backward()
+            optimizer.step()
+
+            total_loss += loss.item()
+
+        print(f&quot;Epoch {epoch+1}/{epochs}, Loss: {total_loss/len(dataloader):.4f}&quot;)
+
+    # 返回训练好的词嵌入层
+    return model.embeddings
+
+
+# 测试代码
+def test_word_embedding():
+    &quot;&quot;&quot;测试词嵌入功能&quot;&quot;&quot;
+    print(&quot;===== 测试词嵌入 =====&quot;)
+
+    # 示例文本
+    texts = [
+        [&quot;I&quot;, &quot;like&quot;, &quot;to&quot;, &quot;play&quot;, &quot;football&quot;],
+        [&quot;Football&quot;, &quot;is&quot;, &quot;a&quot;, &quot;popular&quot;, &quot;sport&quot;],
+        [&quot;I&quot;, &quot;enjoy&quot;, &quot;watching&quot;, &quot;football&quot;, &quot;matches&quot;],
+        [&quot;Do&quot;, &quot;you&quot;, &quot;play&quot;, &quot;any&quot;, &quot;sports&quot;],
+        [&quot;Sports&quot;, &quot;are&quot;, &quot;good&quot;, &quot;for&quot;, &quot;health&quot;]
+    ]
+
+    # 训练CBOW模型获取词嵌入
+    embedding_dim = 10
+    context_size = 2
+    embeddings = train_cbow_model(
+        texts=texts,
+        embedding_dim=embedding_dim,
+        context_size=context_size,
+        epochs=50,
+        batch_size=4,
+        lr=0.01
+    )
+
+    # 获取词汇表
+    vocab = Vocabulary()
+    vocab.build_from_texts(texts)
+
+    # 测试词嵌入查找
+    test_words = [&quot;I&quot;, &quot;football&quot;, &quot;sports&quot;, &quot;unknown&quot;]
+    print(&quot;\n词嵌入示例:&quot;)
+    for word in test_words:
+        word_id = vocab.encode([word])[0]
+        word_vector = embeddings(torch.tensor(word_id, dtype=torch.long)).detach().numpy()
+        print(f&quot;{word}: {word_vector[:5]}... (shape: {word_vector.shape})&quot;)
+
+    # 计算词之间的相似度
+    print(&quot;\n词相似度分析:&quot;)
+    target_words = [&quot;football&quot;, &quot;sports&quot;, &quot;play&quot;]
+    for target in target_words:
+        target_id = vocab.encode([target])[0]
+        target_vector = embeddings(torch.tensor(target_id, dtype=torch.long))
+
+        print(f&quot;\n与 '{target}' 最相似的词:&quot;)
+        similarities = []
+        for word, idx in vocab.token_to_idx.items():
+            if word in [&quot;&lt;pad&gt;&quot;, &quot;&lt;unk&gt;&quot;, &quot;&lt;bos&gt;&quot;, &quot;&lt;eos&gt;&quot;]:
+                continue
+
+            word_vector = embeddings(torch.tensor(idx, dtype=torch.long))
+            # 计算余弦相似度
+            sim = torch.cosine_similarity(target_vector.unsqueeze(0), 
+                                         word_vector.unsqueeze(0)).item()
+            similarities.append((word, sim))
+
+        # 按相似度排序
+        similarities.sort(key=lambda x: x[1], reverse=True)
+
+        # 打印前3个相似词
+        for word, sim in similarities[:3]:
+            print(f&quot;  {word}: {sim:.4f}&quot;)
+
+if __name__ == &quot;__main__&quot;:
+    test_word_embedding()    
+</code></pre>
+<pre><code>===== 测试词嵌入 =====
+Epoch 1/50, Loss: 3.1725
+Epoch 2/50, Loss: 3.2624
+Epoch 3/50, Loss: 3.1252
+Epoch 4/50, Loss: 2.7059
+Epoch 5/50, Loss: 2.4706
+Epoch 6/50, Loss: 2.3471
+Epoch 7/50, Loss: 2.5184
+Epoch 8/50, Loss: 2.4183
+Epoch 9/50, Loss: 2.3172
+Epoch 10/50, Loss: 2.2042
+Epoch 11/50, Loss: 2.2335
+Epoch 12/50, Loss: 1.9774
+Epoch 13/50, Loss: 1.8652
+Epoch 14/50, Loss: 1.7527
+Epoch 15/50, Loss: 1.8568
+Epoch 16/50, Loss: 1.6976
+Epoch 17/50, Loss: 1.4242
+Epoch 18/50, Loss: 1.2158
+Epoch 19/50, Loss: 1.1381
+Epoch 20/50, Loss: 1.0590
+Epoch 21/50, Loss: 1.2977
+Epoch 22/50, Loss: 1.3026
+Epoch 23/50, Loss: 0.9900
+Epoch 24/50, Loss: 0.7884
+Epoch 25/50, Loss: 1.0041
+Epoch 26/50, Loss: 0.8770
+Epoch 27/50, Loss: 0.8645
+Epoch 28/50, Loss: 0.7021
+Epoch 29/50, Loss: 0.8588
+Epoch 30/50, Loss: 0.6019
+Epoch 31/50, Loss: 0.4728
+Epoch 32/50, Loss: 0.5092
+Epoch 33/50, Loss: 0.4671
+Epoch 34/50, Loss: 0.4910
+Epoch 35/50, Loss: 0.5640
+Epoch 36/50, Loss: 0.5198
+Epoch 37/50, Loss: 0.4731
+Epoch 38/50, Loss: 0.4264
+Epoch 39/50, Loss: 0.3248
+Epoch 40/50, Loss: 0.2492
+Epoch 41/50, Loss: 0.2738
+Epoch 42/50, Loss: 0.3748
+Epoch 43/50, Loss: 0.2021
+Epoch 44/50, Loss: 0.2448
+Epoch 45/50, Loss: 0.1978
+Epoch 46/50, Loss: 0.2853
+Epoch 47/50, Loss: 0.1764
+Epoch 48/50, Loss: 0.1442
+Epoch 49/50, Loss: 0.1716
+Epoch 50/50, Loss: 0.2133
+
+词嵌入示例:
+I: [-0.0588957  -0.14068426 -0.7404043  -1.8865429  -2.6835012 ]... (shape: (10,))
+football: [ 0.637025    0.14052066 -0.848007    0.2889565  -0.2740498 ]... (shape: (10,))
+sports: [-1.045044   -0.70745003 -2.0171206   1.0361644   0.60308105]... (shape: (10,))
+unknown: [-0.14042336  0.71746343  0.11502329 -0.5219049   0.10613117]... (shape: (10,))
+
+词相似度分析:
+
+与 'football' 最相似的词:
+  football: 1.0000
+  is: 0.7577
+  health: 0.6264
+
+与 'sports' 最相似的词:
+  sports: 1.0000
+  health: 0.5747
+  is: 0.5725
+
+与 'play' 最相似的词:
+  play: 1.0000
+  popular: 0.6973
+  is: 0.6605
+</code></pre>
+<h2 id="8">8.编码词位置</h2>
+<p>LLM 的自注意力机制本身不感知词的位置，因此需加入 “位置嵌入” 以传达词在序列中的顺序信息（如图 2.17 所示）。位置嵌入有两种类型：绝对位置嵌入（与具体位置绑定，如第 1 个词用特定向量，第 2 个词用另一向量）和相对位置嵌入（关注词之间的距离，如 “相距 2 个位置”）。</p>
+<p>GPT 模型采用绝对位置嵌入，其实现方式是：创建另一个嵌入层，输入为 0 至上下文长度 - 1 的位置索引（如窗口大小为 4 时，输入为 [0, 1, 2, 3]），输出与词嵌入维度相同的位置向量。最终输入嵌入是词嵌入与位置嵌入的总和（如图 2.19 所示），例如某词的嵌入向量为 [1.2, -0.2, -0.1]，其位置嵌入为 [0.5, 0.3, 0.1]，则最终输入为 [1.7, 0.1, 0.0]。</p>
+<p>位置嵌入的维度与词嵌入一致，确保两者可直接相加，且会随模型训练优化，使模型能学习到词序对语义的影响（如 “我爱你” 与 “你爱我” 的区别）。</p>
+<pre><code class="language-python">import torch
+import tiktoken
+# 1初始化分词器（使用GPT-2的BPE分词器）
+tokenizer = tiktoken.get_encoding(&quot;gpt2&quot;)
+# 定义嵌入参数
+vocab_size = 50257  # GPT-2的词汇表大小
+output_dim = 256    # 嵌入维度（示例用256，实际GPT-3为12288）
+context_length = 4  # 上下文长度（即输入序列的最大长度）
+
+# 创建词嵌入层和位置嵌入层
+token_embedding_layer = torch.nn.Embedding(vocab_size, output_dim)
+pos_embedding_layer = torch.nn.Embedding(context_length, output_dim)
+
+# 生成位置索引（0到context_length-1）
+pos_indices = torch.arange(context_length)  # 形状: [4]
+pos_embeddings = pos_embedding_layer(pos_indices)  # 形状: [4, 256]
+
+# 测试：将词ID转换为嵌入并添加位置嵌入
+def test_position_embedding():
+    # 示例输入词ID
+    input_ids = torch.tensor([
+        [40, 367, 2885, 1464],    # 第一句的词ID
+        [1807, 3619, 402, 271],   # 第二句的词ID
+        [10899, 2138, 257, 7026]  # 第三句的词ID
+    ])
+    batch_size, seq_len = input_ids.shape
+    print(f&quot;输入词ID形状: {input_ids.shape}&quot;)  # 应输出: torch.Size([3, 4])
+
+    # 生成词嵌入
+    token_embeddings = token_embedding_layer(input_ids)
+    print(f&quot;词嵌入形状: {token_embeddings.shape}&quot;)  # 应输出: torch.Size([3, 4, 256])
+
+    # 添加位置嵌入
+    input_embeddings = token_embeddings + pos_embeddings
+    print(f&quot;添加位置嵌入后的形状: {input_embeddings.shape}&quot;)  # 应输出: torch.Size([3, 4, 256])
+
+    # 验证位置嵌入的唯一性
+    print(&quot;\n位置嵌入向量（前3个位置的前5维）:&quot;)
+    for i in range(3):
+        print(f&quot;位置 {i}: {pos_embeddings[i, :5]}&quot;)
+
+# 执行测试
+if __name__ == &quot;__main__&quot;:
+    test_position_embedding()
+</code></pre>
+<pre><code>输入词ID形状: torch.Size([3, 4])
+词嵌入形状: torch.Size([3, 4, 256])
+添加位置嵌入后的形状: torch.Size([3, 4, 256])
+
+位置嵌入向量（前3个位置的前5维）:
+位置 0: tensor([-0.3552, -0.5629, -1.4778,  0.7029, -0.0278], grad_fn=&lt;SliceBackward0&gt;)
+位置 1: tensor([-0.7520,  0.3258,  0.5109, -1.2897,  0.2495], grad_fn=&lt;SliceBackward0&gt;)
+位置 2: tensor([-0.6930,  0.9321, -0.9753,  0.5288,  0.8013], grad_fn=&lt;SliceBackward0&gt;)
+</code></pre>
+<h2 id="_1">贡献者主页</h2>
+<table>
+<thead>
+<tr>
+<th>贡献者</th>
+<th>学校</th>
+<th>研究方向</th>
+<th>GitHub主页</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>蔡鋆捷</td>
+<td>福州大学</td>
+<td>Computer Vision（CV），Natural Language Processing（NLP）</td>
+<td>https://github.com/xinala-781</td>
+</tr>
+</tbody>
+</table></div>
+  <div class="pager"><a href="cx2.html">← Transformer 整体模块设计解读</a><a href="cx4.html">Qwen3-VL：超小中文多模态模型的拼接微调 →</a></div>
+  <p class="src">内容来自 <a href="https://github.com/datawhalechina/happy-llm" target="_blank">Happy-LLM（Datawhale）</a>，遵循 CC BY-NC-SA 4.0。本页由本地工具生成。</p>
+</main></div><aside class="toc-rail"><div class="toc-rail-in"><div class="toc-rail-title">本讲目录</div><ul class="toc-list"><li class="toc-h2"><a href="#1">1.理解词嵌入</a></li><li class="toc-h2"><a href="#2">2.分词</a></li><li class="toc-h2"><a href="#3id">3.将标记转换为标记ID</a></li><li class="toc-h2"><a href="#4">4.添加特殊上下文标记</a></li><li class="toc-h2"><a href="#5">5.字节对编码</a></li><li class="toc-h2"><a href="#6">6.使用滑动窗口进行数据采样</a></li><li class="toc-h2"><a href="#7">7.创建词嵌入</a></li><li class="toc-h2"><a href="#8">8.编码词位置</a></li><li class="toc-h2"><a href="#_1">贡献者主页</a></li></ul></div></aside></div><script>window.HAPPYLLM_SEARCH = [{"page": "c00.html", "title": "学习与环境准备", "part": "准备", "brief": "分章依赖、硬件建议、Python 环境与各章实践入口。先读这一页再动手。", "headings": [{"id": "1", "name": "1. 阅读与实践建议", "level": 2}, {"id": "2", "name": "2. 分章环境说明", "level": 2}, {"id": "3", "name": "3. 通用准备步骤", "level": 2}, {"id": "4", "name": "4. 第六章快速开始", "level": 2}, {"id": "5", "name": "5. 第八章快速开始", "level": 2}, {"id": "51", "name": "5.1 创建独立环境", "level": 3}, {"id": "52", "name": "5.2 登录并验证连接", "level": 3}, {"id": "53", "name": "5.3 推荐实践顺序", "level": 3}, {"id": "6", "name": "6. 常见问题", "level": 2}, {"id": "61", "name": "6.1 为什么不提供统一的根目录依赖？", "level": 3}, {"id": "62-gpu", "name": "6.2 没有多卡 GPU 是否还能学习第六章？", "level": 3}, {"id": "63-gpu", "name": "6.3 第八章是否需要本地 GPU？", "level": 3}, {"id": "64", "name": "6.4 从哪一章开始动手最合适？", "level": 3}]}, {"page": "c01.html", "title": "前言：为什么写这本书", "part": "准备", "brief": "Happy-LLM 的缘起、读者画像，以及“原理 + 动手”的学习方法。", "headings": [{"id": "_1", "name": "写给读者的建议", "level": 2}]}, {"page": "c02.html", "title": "NLP 基础概念", "part": "基础", "brief": "NLP 是什么、发展史、核心任务，以及从词袋到子词的文本表示演进。", "headings": [{"id": "11-nlp", "name": "1.1 什么是 NLP", "level": 2}, {"id": "12-nlp", "name": "1.2 NLP 发展历程", "level": 2}, {"id": "1940-1960", "name": "早期探索（1940年代 - 1960年代）", "level": 3}, {"id": "1970-1990", "name": "符号主义与统计方法（1970年代 - 1990年代）", "level": 3}, {"id": "2000", "name": "机器学习与深度学习（2000年代至今）", "level": 3}, {"id": "13-nlp", "name": "1.3 NLP 任务", "level": 2}, {"id": "131", "name": "1.3.1 中文分词", "level": 3}, {"id": "132", "name": "1.3.2 子词切分", "level": 3}, {"id": "133", "name": "1.3.3 词性标注", "level": 3}, {"id": "134", "name": "1.3.4 文本分类", "level": 3}, {"id": "135", "name": "1.3.5 实体识别", "level": 3}, {"id": "136", "name": "1.3.6 关系抽取", "level": 3}, {"id": "137", "name": "1.3.7 文本摘要", "level": 3}, {"id": "138", "name": "1.3.8 机器翻译", "level": 3}, {"id": "139", "name": "1.3.9 自动问答", "level": 3}, {"id": "14", "name": "1.4 文本表示的发展历程", "level": 2}, {"id": "141", "name": "1.4.1 词向量", "level": 3}, {"id": "142", "name": "1.4.2 语言模型", "level": 3}, {"id": "143-word2vec", "name": "1.4.3 Word2Vec", "level": 3}, {"id": "144-elmo", "name": "1.4.4 ELMo", "level": 3}, {"id": "_1", "name": "参考文献", "level": 2}]}, {"page": "c03.html", "title": "Transformer 架构", "part": "基础", "brief": "注意力机制、Self-Attention、位置编码与 Encoder-Decoder，手写一个 Transformer。", "headings": [{"id": "21", "name": "2.1 注意力机制", "level": 2}, {"id": "211", "name": "2.1.1 什么是注意力机制", "level": 3}, {"id": "212", "name": "2.1.2 深入理解注意力机制", "level": 3}, {"id": "213", "name": "2.1.3 注意力机制的实现", "level": 3}, {"id": "214", "name": "2.1.4 自注意力", "level": 3}, {"id": "215", "name": "2.1.5 掩码自注意力", "level": 3}, {"id": "216", "name": "2.1.6 多头注意力", "level": 3}, {"id": "22-encoder-decoder", "name": "2.2 Encoder-Decoder", "level": 2}, {"id": "221-seq2seq", "name": "2.2.1 Seq2Seq 模型", "level": 3}, {"id": "222", "name": "2.2.2 前馈神经网络", "level": 3}, {"id": "223", "name": "2.2.3 层归一化", "level": 3}, {"id": "224", "name": "2.2.4 残差连接", "level": 3}, {"id": "225-encoder", "name": "2.2.5 Encoder", "level": 3}, {"id": "226-decoder", "name": "2.2.6 Decoder", "level": 3}, {"id": "23-transformer", "name": "2.3 搭建一个 Transformer", "level": 2}, {"id": "231-embedding", "name": "2.3.1 Embedding 层", "level": 3}, {"id": "232", "name": "2.3.2 位置编码", "level": 3}, {"id": "233-transformer", "name": "2.3.3 一个完整的 Transformer", "level": 3}]}, {"page": "c04.html", "title": "预训练语言模型", "part": "基础", "brief": "Encoder-only、Encoder-Decoder、Decoder-only 三条技术路线与代表模型。", "headings": [{"id": "31-encoder-only-plm", "name": "3.1 Encoder-only PLM", "level": 2}, {"id": "311-bert", "name": "3.1.1 BERT", "level": 3}, {"id": "312-roberta", "name": "3.1.2 RoBERTa", "level": 3}, {"id": "313-albert", "name": "3.1.3 ALBERT", "level": 3}, {"id": "32-encoder-decoder-plm", "name": "3.2 Encoder-Decoder PLM", "level": 2}, {"id": "321-t5", "name": "3.2.1 T5", "level": 3}, {"id": "33-decoder-only-plm", "name": "3.3 Decoder-Only PLM", "level": 2}, {"id": "331-gpt", "name": "3.3.1 GPT", "level": 3}, {"id": "332-llama", "name": "3.3.2 LLaMA", "level": 3}, {"id": "333-glm", "name": "3.3.3 GLM", "level": 3}]}, {"page": "c05.html", "title": "大语言模型", "part": "基础", "brief": "LLM 的定义、训练策略、涌现能力与 Scaling Law。", "headings": [{"id": "41-llm", "name": "4.1 什么是 LLM", "level": 2}, {"id": "411-llm", "name": "4.1.1 LLM 的定义", "level": 3}, {"id": "412-llm", "name": "4.1.2 LLM 的能力", "level": 3}, {"id": "413-llm", "name": "4.1.3 LLM 的特点", "level": 3}, {"id": "42-llm", "name": "4.2 如何训练一个 LLM", "level": 2}, {"id": "421-pretrain", "name": "4.2.1 Pretrain", "level": 3}, {"id": "422-sft", "name": "4.2.2 SFT", "level": 3}, {"id": "423-rlhf", "name": "4.2.3 RLHF", "level": 3}]}, {"page": "c06.html", "title": "动手搭建大模型（LLaMA2）", "part": "实战", "brief": "从 RMSNorm、RoPE、Attention 到完整 LLaMA2，训练 Tokenizer 并预训练 215M 小模型。", "headings": [{"id": "51-llama2", "name": "5.1 动手实现一个 LLaMA2 大模型", "level": 2}, {"id": "511", "name": "5.1.1 定义超参数", "level": 3}, {"id": "512-rmsnorm", "name": "5.1.2 构建 RMSNorm", "level": 3}, {"id": "513-llama2-attention", "name": "5.1.3 构建 LLaMA2 Attention", "level": 3}, {"id": "514-llama2-mlp", "name": "5.1.4 构建 LLaMA2 MLP模块", "level": 3}, {"id": "515-llama2-decoder-layer", "name": "5.1.5 LLaMA2 Decoder Layer", "level": 3}, {"id": "516-llama2", "name": "5.1.6 构建 LLaMA2 模型", "level": 3}, {"id": "52-tokenizer", "name": "5.2 训练 Tokenizer", "level": 2}, {"id": "521-word-based-tokenizer", "name": "5.2.1 Word-based Tokenizer", "level": 3}, {"id": "522-character-based-tokenizer", "name": "5.2.2 Character-based Tokenizer", "level": 3}, {"id": "523-subword-tokenizer", "name": "5.2.3 Subword Tokenizer", "level": 3}, {"id": "524-tokenizer", "name": "5.2.4 训练一个 Tokenizer", "level": 3}, {"id": "53-llm", "name": "5.3 预训练一个小型LLM", "level": 2}, {"id": "531", "name": "5.3.1 数据下载", "level": 3}, {"id": "532-tokenizer", "name": "5.3.2 训练 Tokenizer", "level": 3}, {"id": "533-dataset", "name": "5.3.3 Dataset", "level": 3}, {"id": "534", "name": "5.3.4 预训练", "level": 3}, {"id": "535-sft", "name": "5.3.5 SFT 训练", "level": 3}, {"id": "536", "name": "5.3.6 使用模型生成文本", "level": 3}]}, {"page": "c07.html", "title": "大模型训练流程实践", "part": "实战", "brief": "Transformers、Trainer、DeepSpeed、SFT、LoRA/QLoRA 的完整训练链路。", "headings": [{"id": "61", "name": "6.1 模型预训练", "level": 2}, {"id": "611", "name": "6.1.1 框架介绍", "level": 3}, {"id": "612-llm", "name": "6.1.2 初始化 LLM", "level": 3}, {"id": "613", "name": "6.1.3 预训练数据处理", "level": 3}, {"id": "614-trainer", "name": "6.1.4 使用 Trainer 进行训练", "level": 3}, {"id": "615-deepspeed", "name": "6.1.5 使用 DeepSpeed 实现分布式训练", "level": 3}, {"id": "62", "name": "6.2 模型有监督微调", "level": 2}, {"id": "621-pretrain-vs-sft", "name": "6.2.1 Pretrain VS SFT", "level": 3}, {"id": "622", "name": "6.2.2 微调数据处理", "level": 3}, {"id": "63", "name": "6.3 高效微调", "level": 2}, {"id": "631", "name": "6.3.1 高效微调方案", "level": 3}, {"id": "632-lora", "name": "6.3.2 LoRA 微调", "level": 3}, {"id": "633-lora", "name": "6.3.3 LoRA 微调的原理", "level": 3}, {"id": "634-lora", "name": "6.3.4 LoRA 的代码实现", "level": 3}, {"id": "635-peft-lora", "name": "6.3.5 使用 peft 实现 LoRA 微调", "level": 3}, {"id": "64", "name": "6.4 偏好对齐", "level": 2}, {"id": "641", "name": "6.4.1 为什么需要偏好对齐", "level": 3}, {"id": "642", "name": "6.4.2 主流方法概览", "level": 3}, {"id": "643", "name": "6.4.3 与本章前文的衔接", "level": 3}, {"id": "644", "name": "6.4.4 学习与实践建议", "level": 3}]}, {"page": "c08.html", "title": "第六章实践说明", "part": "实战", "brief": "第 6 章代码入口、推荐顺序、环境建议与“先调通再扩大规模”的调试策略。", "headings": [{"id": "1", "name": "1. 本章包含什么", "level": 2}, {"id": "2", "name": "2. 推荐学习顺序", "level": 2}, {"id": "3", "name": "3. 代码入口", "level": 2}, {"id": "4", "name": "4. 环境建议", "level": 2}, {"id": "5", "name": "5. 实践建议", "level": 2}, {"id": "51", "name": "5.1 先调通路径，再扩大规模", "level": 3}, {"id": "52", "name": "5.2 先看懂数据，再启动训练", "level": 3}, {"id": "53", "name": "5.3 将偏好对齐作为进阶主题", "level": 3}]}, {"page": "c09.html", "title": "偏好对齐专题（选读）", "part": "实战", "brief": "RLHF、奖励模型与 DPO 的路线图；适合完成第 6 章后继续深入。", "headings": [{"id": "641", "name": "6.4.1 强化学习的基本原理", "level": 2}, {"id": "642", "name": "6.4.2 强化学习的目标", "level": 2}, {"id": "643", "name": "6.4.3 奖励模型", "level": 2}, {"id": "644", "name": "6.4.4 数据集构建", "level": 2}, {"id": "722", "name": "7.2.2 奖励模型训练", "level": 2}]}, {"page": "c10.html", "title": "大模型应用：评测、RAG、Agent", "part": "实战", "brief": "模型评测、检索增强生成（RAG）与智能体（Agent）工具调用。", "headings": [{"id": "71-llm", "name": "7.1 LLM 的评测", "level": 2}, {"id": "711-llm", "name": "7.1.1 LLM 的评测数据集", "level": 3}, {"id": "712", "name": "7.1.2 主流的评测榜单", "level": 3}, {"id": "713", "name": "7.1.3 特定的评测榜单", "level": 3}, {"id": "72-rag", "name": "7.2 RAG", "level": 2}, {"id": "721-rag", "name": "7.2.1 RAG 的基本原理", "level": 3}, {"id": "722-rag", "name": "7.2.2 搭建一个 RAG 框架", "level": 3}, {"id": "73-agent", "name": "7.3 Agent", "level": 2}, {"id": "731-llm-agent", "name": "7.3.1 什么是 LLM Agent？", "level": 3}, {"id": "732-llm-agent", "name": "7.3.2 LLM Agent 的类型", "level": 3}, {"id": "733-tiny-agent", "name": "7.3.3 动手构造一个 Tiny-Agent", "level": 3}]}, {"page": "c11.html", "title": "大模型强化学习（Agentic RL）", "part": "进阶", "brief": "GRPO、OPD、Search-R1、ReTool，以及基于 PyTRIO 的训练实践。", "headings": [{"id": "81-grpo", "name": "8.1 GRPO", "level": 2}, {"id": "811", "name": "8.1.1 从语言模型到强化学习策略", "level": 3}, {"id": "812-ppo-grpo", "name": "8.1.2 从 PPO 到 GRPO", "level": 3}, {"id": "813", "name": "8.1.3 奖励与可验证强化学习", "level": 3}, {"id": "814", "name": "8.1.4 策略比率与更新损失", "level": 3}, {"id": "815-grpo", "name": "8.1.5 从头实现同步版 GRPO", "level": 3}, {"id": "816", "name": "8.1.6 运行同步版与异步版", "level": 3}, {"id": "82-on-policy-distillation", "name": "8.2 On-Policy Distillation", "level": 2}, {"id": "821-on-policy-distillation", "name": "8.2.1 从离线蒸馏到 On-Policy Distillation", "level": 3}, {"id": "822-reverse-kl-token", "name": "8.2.2 Reverse KL 与逐 token 训练信号", "level": 3}, {"id": "823-teacher-student", "name": "8.2.3 Teacher 必须评价同一条 Student 轨迹", "level": 3}, {"id": "824-opd", "name": "8.2.4 从头实现同步版 OPD", "level": 3}, {"id": "825", "name": "8.2.5 运行同步版与异步版", "level": 3}, {"id": "83-search-r1", "name": "8.3 Search-R1", "level": 2}, {"id": "831", "name": "8.3.1 从固定检索到自主搜索", "level": 3}, {"id": "832-observation", "name": "8.3.2 搜索后端怎样变成环境 observation", "level": 3}, {"id": "833-rollout", "name": "8.3.3 多轮 rollout 状态机", "level": 3}, {"id": "834-token", "name": "8.3.4 工具协议与 token 连续性", "level": 3}, {"id": "835-reward-observation-mask", "name": "8.3.5 Reward、组内优势与 observation mask", "level": 3}, {"id": "836-pytrio-datum", "name": "8.3.6 构造多轮 PyTRIO Datum", "level": 3}, {"id": "837-rollout", "name": "8.3.7 从 rollout 到一次参数更新", "level": 3}, {"id": "838", "name": "8.3.8 运行、评测与实验边界", "level": 3}, {"id": "84-retool", "name": "8.4 ReTool", "level": 2}, {"id": "841", "name": "8.4.1 从工具调用格式到工具使用策略", "level": 3}, {"id": "842-cold-start", "name": "8.4.2 Cold-start、训练数据与工具协议", "level": 3}, {"id": "843-token", "name": "8.4.3 执行结果怎样接回真实 token 轨迹", "level": 3}, {"id": "844-outcome-reward-interpreter-feedback-mask", "name": "8.4.4 Outcome reward 与 interpreter feedback mask", "level": 3}, {"id": "845", "name": "8.4.5 代码执行环境与安全边界", "level": 3}, {"id": "846-rollout", "name": "8.4.6 多轮代码 rollout 怎样推进", "level": 3}, {"id": "847-pytrio-retool", "name": "8.4.7 使用 PyTRIO 训练 ReTool", "level": 3}, {"id": "848-retool", "name": "8.4.8 运行与评测 ReTool", "level": 3}, {"id": "_1", "name": "本章小结", "level": 2}, {"id": "_2", "name": "参考资料", "level": 2}]}, {"page": "c12.html", "title": "毕业项目与课程复盘", "part": "收尾", "brief": "把前面学到的内容串成一个可展示的项目，并完成课程复盘。", "headings": [{"id": "1", "name": "1. 项目怎么选", "level": 2}, {"id": "2", "name": "2. 交付物", "level": 2}, {"id": "3", "name": "3. 验收标准", "level": 2}, {"id": "4", "name": "4. 课程复盘", "level": 2}]}, {"page": "c13.html", "title": "12 周学习计划", "part": "附录", "brief": "每周读什么、跑什么、记什么；含环境准备、轻重两条路线与常见问题。", "headings": [{"id": "0", "name": "0. 先看这里：这门课怎么用", "level": 2}, {"id": "_1", "name": "三种入口，各管一件事", "level": 3}, {"id": "_2", "name": "每天开始学习", "level": 3}, {"id": "_3", "name": "每讲固定四步", "level": 3}, {"id": "1", "name": "1. 课程定位与先修", "level": 2}, {"id": "_4", "name": "适合谁", "level": 3}, {"id": "_5", "name": "先修补什么", "level": 3}, {"id": "_6", "name": "时间预算", "level": 3}, {"id": "2-0", "name": "2. 环境准备（第 0 周）", "level": 2}, {"id": "21", "name": "2.1 最低可用环境", "level": 3}, {"id": "22", "name": "2.2 按章安装", "level": 3}, {"id": "23-0", "name": "2.3 第 0 周检查清单", "level": 3}, {"id": "24", "name": "2.4 模型与数据下载", "level": 3}, {"id": "3-12", "name": "3. 12 周排期", "level": 2}, {"id": "0_1", "name": "第 0 周：准备", "level": 3}, {"id": "1-nlp", "name": "第 1 周：NLP 基础", "level": 3}, {"id": "2-transformer", "name": "第 2 周：Transformer", "level": 3}, {"id": "3", "name": "第 3 周：预训练语言模型", "level": 3}, {"id": "4", "name": "第 4 周：大语言模型", "level": 3}, {"id": "5-llama2", "name": "第 5 周：手写 LLaMA2（上）", "level": 3}, {"id": "6-llama2", "name": "第 6 周：手写 LLaMA2（下）", "level": 3}, {"id": "7-sft", "name": "第 7 周：训练框架与 SFT", "level": 3}, {"id": "8-peft", "name": "第 8 周：PEFT 与偏好对齐", "level": 3}, {"id": "9-rag-agent", "name": "第 9 周：应用层（评测 / RAG / Agent）", "level": 3}, {"id": "10-agentic-rl", "name": "第 10 周：Agentic RL（上）", "level": 3}, {"id": "11-agentic-rl", "name": "第 11 周：Agentic RL（下）", "level": 3}, {"id": "12", "name": "第 12 周：毕业项目与复盘", "level": 3}, {"id": "4-gpu", "name": "4. 两条路线：没 GPU 也能学", "level": 2}, {"id": "cpu-trio", "name": "轻量路径（CPU / 核显 / 无 TRIO）", "level": 3}, {"id": "gpu", "name": "完整路径（单卡 / 多卡 GPU）", "level": 3}, {"id": "5", "name": "5. 笔记与自测", "level": 2}, {"id": "_7", "name": "笔记模板", "level": 3}, {"id": "_8", "name": "自测", "level": 3}, {"id": "10", "name": "每周复盘（10 分钟）", "level": 3}, {"id": "6", "name": "6. 毕业项目", "level": 2}, {"id": "7", "name": "7. 常见问题", "level": 2}, {"id": "q1", "name": "Q1：必须按顺序学吗？", "level": 3}, {"id": "q2-gpu", "name": "Q2：没有 GPU 能学吗？", "level": 3}, {"id": "q3", "name": "Q3：数学不好怎么办？", "level": 3}, {"id": "q4", "name": "Q4：代码跑不通怎么办？", "level": 3}, {"id": "q5-8", "name": "Q5：第 8 章一定要学吗？", "level": 3}, {"id": "q6", "name": "Q6：学完能做什么？", "level": 3}, {"id": "8", "name": "8. 全量状态表（本地新增文件）", "level": 2}, {"id": "_9", "name": "重新生成课本", "level": 3}, {"id": "_10", "name": "更新上游课程", "level": 3}]}, {"page": "c14.html", "title": "分章自测清单", "part": "附录", "brief": "每章 5–6 个问题，合上书自测；说不清就回到对应小节。", "headings": [{"id": "1-nlp", "name": "第 1 章 · NLP 基础概念", "level": 2}, {"id": "2-transformer", "name": "第 2 章 · Transformer 架构", "level": 2}, {"id": "3", "name": "第 3 章 · 预训练语言模型", "level": 2}, {"id": "4", "name": "第 4 章 · 大语言模型", "level": 2}, {"id": "5", "name": "第 5 章 · 动手搭建大模型", "level": 2}, {"id": "6", "name": "第 6 章 · 大模型训练流程实践", "level": 2}, {"id": "7", "name": "第 7 章 · 大模型应用", "level": 2}, {"id": "8-agentic-rl", "name": "第 8 章 · 大模型强化学习（Agentic RL）", "level": 2}, {"id": "_1", "name": "拓展阅读（选做）", "level": 2}]}, {"page": "cx1.html", "title": "为什么微调 0.6B 的小模型", "part": "拓展阅读", "brief": "大模型已经很强，小模型微调的价值在哪里。", "headings": [{"id": "_1", "name": "微调模型的需求性", "level": 2}, {"id": "_2", "name": "配置环境 下载数据", "level": 2}, {"id": "_3", "name": "处理数据", "level": 2}, {"id": "_4", "name": "加载模型", "level": 2}, {"id": "lora-config", "name": "Lora Config", "level": 2}, {"id": "training-arguments", "name": "Training Arguments", "level": 2}, {"id": "swanlab", "name": "SwanLab 简介", "level": 2}, {"id": "_5", "name": "测试文本", "level": 2}]}, {"page": "cx2.html", "title": "Transformer 整体模块设计解读", "part": "拓展阅读", "brief": "从模块设计角度再看一遍 Transformer。", "headings": [{"id": "encoder-decoder", "name": "从经典架构开始：Encoder-Decoder结构", "level": 2}, {"id": "positional-encoding", "name": "Positional Encoding：位置编码设计", "level": 2}, {"id": "_1", "name": "位置编码的设计原则", "level": 3}, {"id": "_2", "name": "三角函数编码", "level": 3}, {"id": "_3", "name": "位置信息的传递机制", "level": 3}, {"id": "pytorchapitransformer", "name": "从PyTorch源码API来理解transformer的架构设计", "level": 2}, {"id": "transformer", "name": "顶层Transformer类的设计", "level": 3}, {"id": "_4", "name": "模块化设计", "level": 3}, {"id": "forward", "name": "Forward函数：编排计算流程", "level": 3}, {"id": "mask", "name": "因果掩码mask", "level": 3}, {"id": "transformer_1", "name": "Transformer框架", "level": 3}, {"id": "encoder", "name": "Encoder编码器层", "level": 2}, {"id": "_5", "name": "多头注意力的设计", "level": 3}, {"id": "_6", "name": "前馈神经网络", "level": 3}, {"id": "encoder_1", "name": "Encoder编码器层的组件实例化", "level": 3}, {"id": "encoderforward", "name": "Encoder编码器前向传播forward: 编排计算流程", "level": 3}, {"id": "encoder_2", "name": "Encoder编码器的串联", "level": 3}, {"id": "decoder", "name": "Decoder解码器", "level": 2}, {"id": "decoder_1", "name": "Decoder解码器两种注意力机制的区别", "level": 3}, {"id": "decoderforward", "name": "Decoder解码器forward：编排流程", "level": 3}, {"id": "_7", "name": "注意力机制的核心计算", "level": 2}, {"id": "_8", "name": "注意力机制的直观理解", "level": 3}, {"id": "scaled-dot-product-attention", "name": "Scaled Dot-Product Attention", "level": 3}, {"id": "_9", "name": "注意力计算的代码实现", "level": 3}]}, {"page": "cx3.html", "title": "文本数据处理详解", "part": "拓展阅读", "brief": "预训练语料从原始文本到训练样本的完整处理流程。", "headings": [{"id": "1", "name": "1.理解词嵌入", "level": 2}, {"id": "2", "name": "2.分词", "level": 2}, {"id": "3id", "name": "3.将标记转换为标记ID", "level": 2}, {"id": "4", "name": "4.添加特殊上下文标记", "level": 2}, {"id": "5", "name": "5.字节对编码", "level": 2}, {"id": "6", "name": "6.使用滑动窗口进行数据采样", "level": 2}, {"id": "7", "name": "7.创建词嵌入", "level": 2}, {"id": "8", "name": "8.编码词位置", "level": 2}, {"id": "_1", "name": "贡献者主页", "level": 2}]}, {"page": "cx4.html", "title": "Qwen3-VL：超小中文多模态模型的拼接微调", "part": "拓展阅读", "brief": "多模态模型拼接微调的工程实践。", "headings": [{"id": "_1", "name": "摘要", "level": 2}, {"id": "_2", "name": "目录", "level": 2}, {"id": "smolvlm2", "name": "SmolVLM2的背景知识", "level": 2}, {"id": "_3", "name": "模型拼接和微调思路简介", "level": 2}, {"id": "_4", "name": "模型拼接实现和关键代码讲解", "level": 2}, {"id": "smolvlm2tokenizers", "name": "第一处改动：SmolVLM2的Tokenizers部分", "level": 3}, {"id": "smolvlm2smollm2qwen3-06b", "name": "第二处改动：替换SmolVLM2的SmolLM2模型为Qwen3-0.6B", "level": 3}, {"id": "_5", "name": "第三处改动：构建和替换特征映射层", "level": 3}, {"id": "_6", "name": "微调数据集构建", "level": 2}, {"id": "_7", "name": "微调方法与代码实现", "level": 2}, {"id": "_8", "name": "冻结模型参数微调", "level": 3}, {"id": "_9", "name": "文本长度，损失掩码和截断策略", "level": 3}, {"id": "_10", "name": "微调超参数设置", "level": 3}, {"id": "_11", "name": "训练环境", "level": 3}, {"id": "_12", "name": "训练代码实现", "level": 3}, {"id": "_13", "name": "微调训练&结果展示", "level": 2}, {"id": "_14", "name": "环境安装与微调代码执行", "level": 3}, {"id": "_15", "name": "小批量微调训练", "level": 3}, {"id": "_16", "name": "完整微调训练结果展示", "level": 3}, {"id": "_17", "name": "模型推理与效果分析", "level": 3}, {"id": "_18", "name": "代码及数据集链接汇总", "level": 2}, {"id": "_19", "name": "参考资料", "level": 2}]}, {"page": "cx5.html", "title": "S1：Thinking Budget with vLLM", "part": "拓展阅读", "brief": "用 vLLM 控制推理时的思考预算。", "headings": [{"id": "_1", "name": "代码实现", "level": 2}, {"id": "_2", "name": "结果分析", "level": 2}]}, {"page": "cx6.html", "title": "CDDRS：细粒度语义增强的 RAG 检索", "part": "拓展阅读", "brief": "用细粒度语义信息改进 RAG 检索。", "headings": [{"id": "_1", "name": "项目动机", "level": 2}, {"id": "_2", "name": "前置实现", "level": 2}, {"id": "1-llm", "name": "1. 实现 LLM 模块", "level": 3}, {"id": "2-embedding", "name": "2. 实现 Embedding 模块", "level": 3}, {"id": "3", "name": "3. 实现文档预处理模块", "level": 3}, {"id": "_3", "name": "核心实现", "level": 2}, {"id": "_4", "name": "动态语义知识分块", "level": 3}, {"id": "_5", "name": "建筑文档审查系统", "level": 3}, {"id": "_18", "name": "实际应用示例", "level": 2}, {"id": "_19", "name": "扩展性说明", "level": 2}, {"id": "_20", "name": "写在最后", "level": 2}, {"id": "_21", "name": "致谢", "level": 2}, {"id": "_22", "name": "源码获取", "level": 2}, {"id": "_23", "name": "引用", "level": 2}]}, {"page": "cx7.html", "title": "大模型生成 Token 的方式", "part": "拓展阅读", "brief": "贪心、采样、Beam Search 等解码策略。", "headings": [{"id": "greedy-decoding", "name": "贪婪解码（Greedy Decoding）", "level": 2}, {"id": "_1", "name": "原理说明", "level": 3}, {"id": "_2", "name": "代码实现", "level": 3}, {"id": "_3", "name": "使用示例", "level": 3}, {"id": "_4", "name": "优缺点分析", "level": 3}, {"id": "_5", "name": "典型例子", "level": 3}, {"id": "_6", "name": "使用场景", "level": 3}, {"id": "sampling-decoding", "name": "采样解码（Sampling Decoding）", "level": 2}, {"id": "_7", "name": "原理说明", "level": 3}, {"id": "_8", "name": "关键参数", "level": 3}, {"id": "_9", "name": "代码实现", "level": 3}, {"id": "_10", "name": "使用示例", "level": 3}, {"id": "_11", "name": "温度参数详解", "level": 3}, {"id": "top-k", "name": "Top-k机制详解", "level": 3}, {"id": "_12", "name": "优缺点分析", "level": 3}, {"id": "_13", "name": "使用场景", "level": 3}, {"id": "beam-search", "name": "束搜索（Beam Search）", "level": 2}, {"id": "_14", "name": "原理说明", "level": 3}, {"id": "_15", "name": "关键概念", "level": 3}, {"id": "_17", "name": "代码实现", "level": 3}, {"id": "_18", "name": "束搜索过程示例", "level": 3}, {"id": "_19", "name": "使用示例", "level": 3}, {"id": "_20", "name": "优缺点分析", "level": 3}, {"id": "_21", "name": "束宽度选择建议", "level": 3}, {"id": "_22", "name": "使用场景", "level": 3}, {"id": "assisted-decoding", "name": "辅助模型投机解码（Assisted Decoding）", "level": 2}, {"id": "_23", "name": "原理说明", "level": 3}, {"id": "_24", "name": "工作流程", "level": 3}, {"id": "_25", "name": "关键优势", "level": 3}, {"id": "_26", "name": "具体例子对比", "level": 3}, {"id": "_27", "name": "技术实现要点", "level": 3}, {"id": "_28", "name": "总结", "level": 3}]}]; window.HAPPYLLM_CORE = ["00", "01", "02", "03", "04", "05", "06", "07", "08", "10", "11", "12"];</script><script>
+const SEARCH = window.HAPPYLLM_SEARCH || [];
+const CORE = window.HAPPYLLM_CORE || [];
+const input = document.getElementById("searchInput");
+const box = document.getElementById("searchResults");
+function esc(s){
+  return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function renderSearch(q){
+  if(!input || !box) return;
+  q = q.trim();
+  if(!q){ box.hidden = true; box.innerHTML = ""; return; }
+  const hits = [];
+  for(const ch of SEARCH){
+    if(ch.title.includes(q) || (ch.brief||"").includes(q)){
+      hits.push({href:ch.page, title:ch.title, meta:ch.part + " · 章节"});
+    }
+    for(const h of (ch.headings || [])){
+      if(h.name.includes(q)){
+        hits.push({href:ch.page + "#" + h.id, title:h.name, meta:ch.title});
+      }
+      if(hits.length >= 18) break;
+    }
+    if(hits.length >= 18) break;
+  }
+  box.innerHTML = hits.length
+    ? hits.slice(0, 14).map(h => `<a class="search-hit" href="${esc(h.href)}"><span class="hit-title">${esc(h.title)}</span><span class="hit-meta">${esc(h.meta)}</span></a>`).join("")
+    : '<div class="search-empty">没有找到，换个关键词？</div>';
+  box.hidden = false;
+}
+if(input && box){
+  input.addEventListener("input", e => renderSearch(e.target.value));
+  input.addEventListener("keydown", e => {
+    if(e.key === "Escape"){ box.hidden = true; input.blur(); }
+    if(e.key === "Enter"){
+      const a = box.querySelector("a");
+      if(a){ location.href = a.getAttribute("href"); }
+    }
+  });
+  document.addEventListener("click", e => {
+    if(!e.target.closest(".search-wrap")) box.hidden = true;
+  });
+}
+</script><script>
+const LS_KEY="happyllm-progress-v1";
+let lastProgress="";
+try{
+  const wm=window.name||"";
+  if(wm.startsWith("happyllm-progress:")) lastProgress=wm.slice("happyllm-progress:".length);
+}catch(e){}
+try{
+  const hp=new URLSearchParams(location.hash.replace(/^#/,"")).get("p");
+  if(hp) lastProgress=hp;
+}catch(e){}
+function rememberProgress(){
+  try{ window.name="happyllm-progress:"+lastProgress; }catch(e){}
+}
+function progressHash(){ return lastProgress ? "#p="+lastProgress : ""; }
+function loadDone(){
+  let ids=[];
+  let h="";
+  try{ h=new URLSearchParams(location.hash.replace(/^#/,"")).get("p")||""; }catch(e){}
+  if(!h) h=lastProgress;
+  if(h) ids=h.split(",").filter(Boolean);
+  else { try{ ids=JSON.parse(localStorage.getItem(LS_KEY)||"[]"); }catch(e){ ids=[]; } }
+  return new Set(ids);
+}
+function saveDone(done){
+  const arr=[...done];
+  lastProgress=arr.join(",");
+  rememberProgress();
+  try{ localStorage.setItem(LS_KEY,JSON.stringify(arr)); }catch(e){}
+  const hash=arr.length?"#p="+arr.join(","):"#";
+  try{ history.replaceState(null,"",hash); }catch(e){ location.hash=hash; }
+}
+window.addEventListener("hashchange",()=>{
+  try{
+    const p=new URLSearchParams(location.hash.replace(/^#/,"")).get("p");
+    if(p!==null){ lastProgress=p; rememberProgress(); }
+  }catch(e){}
+});
+function paintProgress(){
+  const core=window.HAPPYLLM_CORE||[];
+  const done=loadDone();
+  const n=core.length,k=core.filter(i=>done.has(i)).length;
+  const pct=n?k/n*100:0;
+  const sideCount=document.getElementById("sideCount");
+  if(sideCount) sideCount.textContent=`${k} / ${n}`;
+  const topProgress=document.getElementById("topProgress");
+  if(topProgress) topProgress.textContent=`${k} / ${n}`;
+  const cnt=document.getElementById("cnt");
+  if(cnt) cnt.textContent=`已学 ${k} / ${n}`;
+  ["sideFill","fill"].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el) el.style.width=pct+"%";
+  });
+}
+function goNextUnread(){
+  const core=window.HAPPYLLM_CORE||[];
+  const done=loadDone();
+  const next=core.find(id=>!done.has(id)) || core[core.length-1];
+  if(next) location.href="c"+next+".html"+progressHash();
+}
+document.addEventListener("click",function(e){
+  const a=e.target.closest("a[href]");
+  if(!a) return;
+  rememberProgress();
+  const href=a.getAttribute("href");
+  if(!href || href.startsWith("http") || href.startsWith("#") || href.startsWith("assets/")) return;
+  const ph=progressHash();
+  if(ph && !href.includes("#")) a.setAttribute("href",href+ph);
+});
+document.getElementById("continueBtn")?.addEventListener("click", goNextUnread);
+const menuBtn=document.getElementById("menuBtn");
+const overlay=document.getElementById("sideOverlay");
+function closeNav(){ document.body.classList.remove("nav-open"); }
+function openNav(){
+  document.body.classList.add("nav-open");
+  requestAnimationFrame(()=>{
+    const a=document.querySelector(".nav-item.active");
+    if(a) a.scrollIntoView({block:"center"});
+  });
+}
+menuBtn?.addEventListener("click",()=>{
+  if(document.body.classList.contains("nav-open")) closeNav(); else openNav();
+});
+overlay?.addEventListener("click",closeNav);
+document.querySelectorAll(".nav-item").forEach(a=>a.addEventListener("click",closeNav));
+if(window.matchMedia("(min-width: 981px)").matches){
+  const activeNav=document.querySelector(".nav-item.active");
+  if(activeNav) requestAnimationFrame(()=>activeNav.scrollIntoView({block:"center"}));
+}
+const spyHeads=[...document.querySelectorAll(".article-body h2[id], .article-body h3[id]")];
+if(spyHeads.length && "IntersectionObserver" in window){
+  const links=new Map([...document.querySelectorAll(".toc-list a")].map(a=>[a.getAttribute("href").slice(1),a]));
+  const obs=new IntersectionObserver(entries=>{
+    for(const en of entries){
+      if(en.isIntersecting){
+        links.forEach(a=>a.classList.remove("active"));
+        const a=links.get(en.target.id);
+        if(a) a.classList.add("active");
+      }
+    }
+  },{rootMargin:"-15% 0px -75% 0px"});
+  spyHeads.forEach(h=>obs.observe(h));
+}
+paintProgress();
+</script><script>
+const chapterId=document.body.dataset.id;
+const markBox=document.getElementById("markdone");
+if(markBox){
+  const chapterDone=loadDone();
+  markBox.checked=chapterDone.has(chapterId);
+  markBox.addEventListener("change",()=>{
+    if(markBox.checked) chapterDone.add(chapterId); else chapterDone.delete(chapterId);
+    saveDone(chapterDone);
+    paintProgress();
+  });
+}
+</script></body></html>

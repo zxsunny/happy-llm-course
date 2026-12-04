@@ -1,0 +1,1193 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f8f7ff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>大语言模型 · Happy-LLM 课程</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism.min.css">
+<style>
+:root{
+  --ink:#221d3f;--dim:#6d6788;--line:#e6e0f7;--paper:#f8f7ff;
+  --side:#f2efff;--accent:#6d5dfc;--accent-soft:#e9e5ff;
+  --code:#f1eeff;--soft:#f4f1ff;--warn:#c2410c;
+  --c-indigo:#4f46e5;--c-violet:#8b5cf6;--c-pink:#ec4899;
+  --c-orange:#fb923c;--c-cyan:#06b6d4;--c-amber:#f59e0b;--c-slate:#64748b;
+  --grad:linear-gradient(90deg,#4f46e5,#8b5cf6,#ec4899,#fb923c);
+  --ui:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC",sans-serif;
+  --serif:"Songti SC","Noto Serif SC",Georgia,"Times New Roman",serif;
+  --mono:"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;color:var(--ink);font:17px/1.95 var(--serif);
+  background:
+    radial-gradient(circle at 8% 0%, #e8ecff 0, transparent 34%),
+    radial-gradient(circle at 92% 8%, #ffe8f4 0, transparent 34%),
+    radial-gradient(circle at 70% 100%, #fff1e6 0, transparent 38%),
+    var(--paper)}
+::selection{background:#ddd6fe;color:#312e81}
+a{color:#5b4ff0}
+a:hover{color:#db2777}
+img{max-width:100%;height:auto;display:block;margin:1.4em auto;border-radius:4px}
+code{background:var(--code);padding:.12em .35em;border-radius:3px;
+  font:.86em/1.4 var(--mono)}
+pre{background:var(--code);padding:14px 16px;border-radius:6px;overflow:auto;
+  border:1px solid var(--line);position:relative}
+pre code{background:none;padding:0;font-size:13px;font-family:var(--mono)}
+table{border-collapse:collapse;width:100%;margin:1.4em 0;font-size:15px}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:#eef2ff;font-weight:600}
+hr{border:none;border-top:1px solid var(--line);margin:2.4em 0}
+blockquote{margin:1.4em 0;padding:.6em 1.1em;border-left:3px solid #8b5cf6;
+  background:#f6f2ff;color:#4a4560}
+blockquote p:last-child{margin-bottom:0}
+li.task{list-style:none;margin-left:-1.15em}
+li.task input{accent-color:var(--accent);margin-right:.45em;transform:translateY(1px)}
+
+/* 每个篇章一种颜色 */
+[data-part="准备"]{--part:#f59e0b;--part-soft:#fff7ed}
+[data-part="基础"]{--part:#4f46e5;--part-soft:#eef2ff}
+[data-part="实战"]{--part:#ec4899;--part-soft:#fdf2f8}
+[data-part="进阶"]{--part:#06b6d4;--part-soft:#ecfeff}
+[data-part="收尾"]{--part:#8b5cf6;--part-soft:#f5f3ff}
+[data-part="附录"]{--part:#64748b;--part-soft:#f1f5f9}
+[data-part="拓展阅读"]{--part:#fb923c;--part-soft:#fff7ed}
+
+/* layout */
+.app{display:grid;grid-template-columns:286px minmax(0,1fr);min-height:100vh}
+.app.with-toc{grid-template-columns:286px minmax(0,1fr) 220px}
+.sidebar{position:sticky;top:0;height:100vh;overflow:auto;
+  background:linear-gradient(180deg,#f0edff 0%,#fff5fb 100%);
+  border-right:1px solid var(--line);padding:20px 16px 24px;z-index:30}
+.brand{display:flex;gap:10px;align-items:center;text-decoration:none;color:var(--ink);margin-bottom:18px}
+.brand-mark{width:38px;height:38px;border-radius:10px;background:var(--grad);color:#fff;
+  display:flex;align-items:center;justify-content:center;font:700 20px/1 var(--ui);flex:0 0 auto;
+  box-shadow:0 6px 16px rgba(109,93,252,.28)}
+.brand b{display:block;font:700 17px/1.3 var(--ui);color:#2b2255}
+.brand small{display:block;color:#6d6788;font:11px/1.5 var(--ui)}
+.side-progress{background:rgba(255,255,255,.86);border:1px solid #e6e0f7;border-radius:12px;
+  padding:12px 13px;margin-bottom:14px;box-shadow:0 5px 16px rgba(109,93,252,.06)}
+.side-progress-top{display:flex;justify-content:space-between;font:12px/1.5 var(--ui);color:var(--dim);margin-bottom:8px}
+.side-progress-top b{color:#4f46e5;font-weight:700}
+.side-bar{height:7px;background:#e7e2fb;border-radius:99px;overflow:hidden}
+.side-bar i{display:block;height:100%;width:0;background:var(--grad);transition:width .2s}
+.continue{margin-top:10px;width:100%;border:none;color:#fff;
+  background:linear-gradient(135deg,#6366f1,#a855f7 55%,#ec4899);
+  border-radius:8px;padding:8px 10px;font:12px/1.4 var(--ui);cursor:pointer;text-align:center;
+  box-shadow:0 5px 14px rgba(139,92,246,.24)}
+.continue:hover{filter:brightness(1.06)}
+.search-wrap{position:relative;margin-bottom:14px}
+#searchInput{width:100%;padding:9px 12px;border:1px solid #e6e0f7;border-radius:9px;
+  background:rgba(255,255,255,.92);color:var(--ink);font:13px/1.4 var(--ui);outline:none}
+#searchInput:focus{border-color:#8b5cf6;box-shadow:0 0 0 3px rgba(139,92,246,.16)}
+.search-results{position:absolute;left:0;right:0;top:calc(100% + 6px);background:#fff;border:1px solid var(--line);
+  border-radius:10px;box-shadow:0 14px 34px rgba(80,70,160,.16);max-height:60vh;overflow:auto;z-index:50;padding:6px}
+.search-results[hidden]{display:none}
+.search-hit{display:block;padding:8px 10px;border-radius:7px;text-decoration:none;color:var(--ink)}
+.search-hit:hover{background:linear-gradient(90deg,#eef2ff,#fdf2f8)}
+.search-hit .hit-title{display:block;font:13px/1.5 var(--ui);font-weight:600}
+.search-hit .hit-meta{display:block;color:var(--dim);font:11px/1.5 var(--ui)}
+.search-empty{padding:10px;color:var(--dim);font:12px/1.5 var(--ui)}
+.nav-group{margin:12px 0 6px}
+.nav-group-title{font:11px/1.5 var(--ui);color:#7b74a0;letter-spacing:.12em;padding:0 8px;margin-bottom:4px}
+.nav-item{display:flex;align-items:flex-start;gap:8px;padding:7px 9px;border-radius:8px;text-decoration:none;
+  color:#3d3758;font:13px/1.5 var(--ui);margin:1px 0}
+.nav-item:hover{background:#fff;color:var(--part,var(--accent))}
+.nav-item.active{background:var(--part,var(--accent));color:#fff;font-weight:600;
+  box-shadow:0 5px 14px rgba(80,70,160,.16)}
+.nav-no{font:11px/1.7 var(--mono);color:#7b74a0;min-width:22px;padding-top:1px}
+.nav-item.active .nav-no{color:rgba(255,255,255,.82)}
+.nav-title{flex:1;min-width:0}
+.nav-badge{font:10px/1.6 var(--ui);color:#b45309;background:#fef3c7;border-radius:99px;padding:0 6px;margin-top:1px}
+.nav-item.active .nav-badge{background:rgba(255,255,255,.22);color:#fff}
+.side-links{display:flex;flex-wrap:wrap;gap:6px;margin-top:18px;padding-top:14px;border-top:1px solid #e6e0f7}
+.side-links a{font:11px/1.4 var(--ui);color:#6d6788;text-decoration:none;border:1px solid #e6e0f7;
+  border-radius:99px;padding:4px 8px;background:rgba(255,255,255,.8)}
+.side-links a:hover{color:#db2777;border-color:#f9a8d4}
+.main{min-width:0}
+.topbar{position:sticky;top:0;z-index:25;height:56px;display:flex;align-items:center;gap:14px;
+  padding:0 26px;background:rgba(248,247,255,.88);border-bottom:1px solid var(--line);
+  backdrop-filter:blur(12px);font:13px/1.4 var(--ui)}
+.menu-btn{display:none;border:1px solid #e6e0f7;background:#fff;border-radius:8px;padding:5px 9px;font-size:16px;cursor:pointer;color:#4f46e5}
+.crumbs{display:flex;align-items:center;gap:7px;color:var(--dim);min-width:0}
+.crumbs a{color:#7b74a0;text-decoration:none}
+.crumbs b{color:#2b2255;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crumbs span{color:#c4bfdc}
+.top-actions{margin-left:auto;display:flex;align-items:center;gap:14px}
+.read-toggle{display:flex;align-items:center;gap:6px;color:var(--dim);cursor:pointer;white-space:nowrap}
+.read-toggle input{accent-color:var(--accent);width:15px;height:15px}
+.top-next{color:var(--accent);text-decoration:none;white-space:nowrap}
+.top-progress{color:var(--dim);white-space:nowrap}
+.side-overlay{display:none}
+
+/* article */
+.article{max-width:840px;margin:24px auto 0;padding:34px 38px 90px;
+  background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:18px;
+  box-shadow:0 12px 40px rgba(80,70,160,.07)}
+.article[data-part] .kicker{color:var(--part,var(--dim));font-weight:600}
+.kicker{font:13px/1.6 var(--ui);letter-spacing:.08em;margin-bottom:6px}
+.article h1{font-size:32px;line-height:1.45;margin:.2em 0 .25em;font-weight:700;color:#231b4d}
+.lede{color:var(--dim);font:15px/1.8 var(--ui);margin:0 0 18px;max-width:680px}
+h1 .badge{font-size:12px;vertical-align:6px}
+.article-body h2{font-size:22px;margin:2.2em 0 .7em;padding-bottom:.45em;border-bottom:1px solid var(--line);color:#2b2255}
+.article-body h2::after{content:"";display:block;width:52px;height:3px;margin-top:8px;border-radius:2px;
+  background:linear-gradient(90deg,#4f46e5,#ec4899,#fb923c)}
+.article-body h3{font-size:18px;margin:1.8em 0 .5em;color:#3a315f}
+.article-body h4{font-size:16px;margin:1.5em 0 .4em;color:#3a315f}
+.article-body p{margin:0 0 1.15em}
+.article-body a{text-decoration-thickness:1px;text-underline-offset:2px}
+.cues{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 24px;font:13px/1.5 var(--ui)}
+.cues a{display:inline-block;padding:5px 12px;border:1px solid #e6e0f7;
+  border-radius:99px;text-decoration:none;color:#3d3758;background:#fff}
+.cues a:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.tocbox{display:none;background:linear-gradient(135deg,#f4f1ff,#fff7fb);border:1px solid var(--line);border-radius:8px;
+  padding:10px 16px;margin:0 0 26px;font:14px/1.7 var(--ui)}
+.tocbox summary{cursor:pointer;color:#6d6788;font-weight:600;letter-spacing:.03em}
+.tocbox ul{margin:.4em 0 .2em;padding-left:1.2em}
+.tocbox li{margin:.1em 0}
+.tocbox a{text-decoration:none;color:#4d4b63}
+.tocbox a:hover{color:var(--accent)}
+.pager{display:flex;justify-content:space-between;gap:16px;margin-top:60px;
+  padding-top:22px;border-top:1px solid var(--line);font:14px/1.6 var(--ui)}
+.pager a{text-decoration:none;color:var(--accent);font-weight:600}
+.src{margin-top:34px;color:var(--dim);font:12px/1.7 var(--ui)}
+.badge{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;
+  background:#eef2ff;color:#4f46e5;font:10px/1.6 var(--ui);vertical-align:2px}
+.badge.adv{background:#fdf2f8;color:#be185d}
+.toc-rail{width:220px;padding:34px 18px 40px 0;position:relative}
+.toc-rail-in{position:sticky;top:78px;max-height:calc(100vh - 100px);overflow:auto;
+  border-left:1px solid var(--line);padding-left:16px}
+.toc-rail-title{font:11px/1.5 var(--ui);letter-spacing:.12em;color:var(--dim);margin-bottom:8px}
+.toc-list{list-style:none;margin:0;padding:0;font:12px/1.55 var(--ui)}
+.toc-list li{margin:2px 0}
+.toc-list a{display:block;color:var(--dim);text-decoration:none;padding:3px 0 3px 8px;
+  border-left:2px solid transparent;margin-left:-10px}
+.toc-list a:hover,.toc-list a.active{color:#7c3aed;border-left-color:#8b5cf6}
+.toc-h3 a{padding-left:20px}
+
+/* landing */
+.landing{max-width:1040px;margin:0 auto;padding:34px 28px 90px}
+.hero{background:
+  radial-gradient(circle at 8% 18%, #e0e7ff 0, transparent 42%),
+  radial-gradient(circle at 88% 8%, #ffe4f1 0, transparent 40%),
+  radial-gradient(circle at 82% 92%, #ffedd5 0, transparent 42%),
+  linear-gradient(135deg,#f5f3ff 0%,#fff7fb 52%,#fff9f2 100%);
+  border:1px solid #e2dcfb;border-radius:18px;padding:38px 40px;margin-bottom:20px;
+  box-shadow:0 14px 40px rgba(109,93,252,.08)}
+.hero-kicker{font:12px/1.5 var(--ui);letter-spacing:.14em;color:var(--dim);margin-bottom:6px}
+.hero h1{font-size:46px;line-height:1.2;margin:.1em 0 .15em;letter-spacing:.01em;
+  background:linear-gradient(120deg,#4f46e5,#9333ea 42%,#db2777 72%,#ea580c);
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.hero-sub{color:var(--ink);font:16px/1.7 var(--ui);margin:0 0 6px}
+.hero-desc{max-width:680px;color:var(--dim);font:14px/1.8 var(--ui);margin:0}
+.hero-actions{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 24px}
+.btn{display:inline-block;padding:10px 18px;border:1px solid var(--line);border-radius:99px;
+  background:#fff;color:var(--ink);text-decoration:none;font:14px/1.2 var(--ui);cursor:pointer}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.primary{background:linear-gradient(135deg,#6366f1,#a855f7 55%,#ec4899);
+  border-color:transparent;color:#fff;box-shadow:0 6px 18px rgba(139,92,246,.24)}
+.btn.primary:hover{filter:brightness(1.06);color:#fff}
+.hero-stats{display:flex;flex-wrap:wrap;gap:22px;border-top:1px solid var(--line);
+  padding-top:18px;font:12px/1.5 var(--ui);color:var(--dim)}
+.hero-stats b{font-size:18px;margin-right:4px}
+.hero-stats span:nth-child(1) b{color:#4f46e5}
+.hero-stats span:nth-child(2) b{color:#8b5cf6}
+.hero-stats span:nth-child(3) b{color:#ec4899}
+.hero-stats span:nth-child(4) b{color:#fb923c}
+.panel{position:relative;overflow:hidden;background:linear-gradient(180deg,#fff,#faf8ff);
+  border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:22px;
+  box-shadow:0 8px 24px rgba(80,70,160,.05)}
+.panel::before{content:"";position:absolute;top:0;left:0;right:0;height:4px;background:var(--grad)}
+.panel-head,.course-map-head{display:flex;justify-content:space-between;align-items:baseline;gap:14px}
+.panel h2,.how h2,.course-map h2{font:600 19px/1.4 var(--ui);margin:0 0 12px;border:none;padding:0;color:#2b2255}
+.panel-head span,.course-map-head span{font:12px/1.5 var(--ui);color:var(--dim)}
+.pbar{height:8px;background:#ece8fb;border-radius:99px;overflow:hidden;margin:6px 0 10px}
+.pbar i{display:block;height:100%;width:0;background:var(--grad);transition:width .2s}
+.panel-foot{display:flex;justify-content:space-between;gap:14px;align-items:center}
+.panel-note{color:var(--dim);font:12px/1.7 var(--ui);margin:0}
+.linkbtn{border:none;background:none;color:var(--dim);text-decoration:underline;
+  cursor:pointer;font:12px/1.5 var(--ui);padding:0}
+.linkbtn:hover{color:var(--accent)}
+.how{margin:30px 0 8px}
+.how-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.how-card{border:1px solid var(--line);border-radius:12px;padding:16px 16px 14px}
+.how-card:nth-child(1){background:#eef2ff;border-color:#c7d2fe;border-top:3px solid #4f46e5}
+.how-card:nth-child(2){background:#fdf2f8;border-color:#fbcfe8;border-top:3px solid #ec4899}
+.how-card:nth-child(3){background:#fff7ed;border-color:#fed7aa;border-top:3px solid #fb923c}
+.how-no{display:inline-flex;width:22px;height:22px;border-radius:50%;background:#fff;
+  color:var(--accent);align-items:center;justify-content:center;font:700 11px/1 var(--ui);margin-bottom:8px}
+.how-card:nth-child(1) .how-no{color:#4f46e5}
+.how-card:nth-child(2) .how-no{color:#be185d}
+.how-card:nth-child(3) .how-no{color:#c2410c}
+.how-card h3{font:600 15px/1.4 var(--ui);margin:0 0 6px;color:#2b2255}
+.how-card p{font:12.5px/1.7 var(--ui);color:#5d5776;margin:0}
+.course-map{margin-top:34px}
+.map-part{margin-top:26px}
+.map-part-head{display:flex;justify-content:space-between;align-items:baseline;gap:14px;
+  border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:12px}
+.map-part-head h3{font:600 16px/1.4 var(--ui);margin:0 0 2px;color:var(--part,var(--ink))}
+.map-part-head span{font:11px/1.5 var(--ui);color:var(--dim)}
+.map-count{font:11px/1.5 var(--ui);color:var(--part,var(--dim));white-space:nowrap}
+.card-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.course-card{background:linear-gradient(135deg,var(--part-soft,var(--accent-soft)),#fff 72%);
+  border:1px solid var(--line);border-top:3px solid var(--part,var(--accent));
+  border-radius:12px;padding:14px 15px 12px;display:flex;flex-direction:column;min-height:132px}
+.course-card:hover{border-color:var(--part,var(--accent));box-shadow:0 10px 26px rgba(80,70,160,.12)}
+.course-card.done{background:#f4f1ff}
+.course-card.done .card-title{color:#9a97aa;text-decoration:line-through}
+.card-top{display:flex;align-items:flex-start;gap:8px}
+.card-no{font:700 11px/1.8 var(--mono);color:#fff;background:var(--part,var(--accent));
+  border-radius:5px;min-width:27px;text-align:center;padding:0 4px;margin-top:1px}
+.card-title{font:600 15px/1.5 var(--ui);color:#2b2255;text-decoration:none;flex:1}
+.card-title:hover{color:var(--part,var(--accent))}
+.card-brief{font:12.5px/1.65 var(--ui);color:#5d5776;margin:6px 0 10px;flex:1}
+.card-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:auto;
+  font:11px/1.5 var(--ui);color:#6d6788}
+.card-week{white-space:nowrap}
+.card-check{display:flex;align-items:center;gap:4px;cursor:pointer;white-space:nowrap}
+.card-check input{accent-color:var(--part,var(--accent));width:13px;height:13px}
+.card-code{padding:2px 7px;border:1px solid #e6e0f7;border-radius:99px;text-decoration:none;
+  color:#5a5478;background:rgba(255,255,255,.8);font:11px/1.4 var(--ui)}
+.card-code:hover{border-color:var(--part,var(--accent));color:var(--part,var(--accent))}
+
+@media (max-width:1280px){
+  .app.with-toc{grid-template-columns:286px minmax(0,1fr)}
+  .toc-rail{display:none}
+  .tocbox{display:block}
+}
+@media (max-width:980px){
+  .app,.app.with-toc{grid-template-columns:1fr}
+  .sidebar{position:fixed;left:-300px;top:0;width:286px;transition:left .25s ease;height:100vh}
+  body.nav-open .sidebar{left:0}
+  .side-overlay{position:fixed;inset:0;background:rgba(0,0,0,.28);z-index:29}
+  body.nav-open .side-overlay{display:block}
+  .menu-btn{display:block}
+  .topbar{padding:0 14px}
+  .article{padding:26px 18px 78px;margin:18px 14px 0;border-radius:16px}
+  .landing{padding:26px 18px 78px}
+  .how-grid{grid-template-columns:1fr}
+  .card-grid{grid-template-columns:1fr}
+  .hero{padding:28px 24px}
+  .hero h1{font-size:36px}
+  .crumbs .hide-mobile{display:none}
+  .top-next{display:none}
+  .read-toggle span{display:none}
+}
+@media (max-width:640px){
+  body{font-size:16px;line-height:1.85}
+  .article{margin:12px 10px 0;padding:22px 16px 72px;border-radius:14px}
+  .article h1{font-size:25px}
+  .article-body h2{font-size:19px;margin:1.7em 0 .6em}
+  .article-body h3{font-size:17px}
+  .hero{padding:24px 18px;border-radius:14px}
+  .hero h1{font-size:31px}
+  .hero-sub{font-size:14px}
+  .hero-desc{font-size:13px}
+  .hero-stats{gap:14px}
+  .cues{gap:8px;margin-bottom:22px}
+  .cues a{padding:9px 14px;font-size:12px}
+  table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch;font-size:14px}
+  th,td{padding:7px 9px}
+  pre{font-size:12px;padding:11px 12px}
+  code{font-size:.9em}
+  .pager{flex-direction:column;gap:12px;margin-top:44px}
+  .pager a{display:block;padding:6px 0}
+  .panel,.hero{padding-left:16px;padding-right:16px}
+  .course-card{min-height:0}
+}
+
+/* ================================================================
+   Google-style modern minimalist theme
+   白色表面 / 浅灰底 / 蓝色主色 / 轻阴影层级 / 无衬线字体
+   ================================================================ */
+:root{
+  --ink:#202124;--dim:#5f6368;--line:#dadce0;--paper:#f8f9fa;
+  --side:#fff;--accent:#1a73e8;--accent-soft:#e8f0fe;
+  --code:#f1f3f4;--soft:#f8f9fa;--warn:#b06000;
+  --grad:linear-gradient(90deg,#1a73e8,#4285f4);
+  --shadow-1:0 1px 2px rgba(60,64,67,.10),0 1px 3px rgba(60,64,67,.08);
+  --shadow-2:0 1px 3px rgba(60,64,67,.12),0 4px 8px rgba(60,64,67,.08);
+  --shadow-3:0 4px 12px rgba(60,64,67,.12),0 8px 24px rgba(60,64,67,.08);
+  --ui:-apple-system,BlinkMacSystemFont,"Google Sans","Segoe UI",Roboto,"PingFang SC","Noto Sans SC",sans-serif;
+  --serif:var(--ui);
+}
+body{
+  background:var(--paper);color:var(--ink);
+  font:19.2px/1.8 var(--ui);-webkit-font-smoothing:antialiased;
+}
+a{color:var(--accent)}
+a:hover{color:#174ea6}
+::selection{background:#d2e3fc;color:#174ea6}
+th{background:#f8f9fa;color:#202124}
+blockquote{border-left:3px solid #1a73e8;background:#f8fbff;color:#3c4043}
+code{background:#f1f3f4}
+pre{background:#f8f9fa;border:1px solid #dadce0;border-radius:8px}
+table{font-size:18px}
+.article-body li{font-size:19.2px;line-height:1.8}
+.article-body blockquote{font-size:19.2px;line-height:1.8}
+
+/* 篇章颜色只作为小面积强调 */
+[data-part="准备"]{--part:#f9ab00;--part-soft:#fef7e0}
+[data-part="基础"]{--part:#1a73e8;--part-soft:#e8f0fe}
+[data-part="实战"]{--part:#d93025;--part-soft:#fce8e6}
+[data-part="进阶"]{--part:#7b1fa2;--part-soft:#f3e8fd}
+[data-part="收尾"]{--part:#1967d2;--part-soft:#e8f0fe}
+[data-part="附录"]{--part:#5f6368;--part-soft:#f1f3f4}
+[data-part="拓展阅读"]{--part:#e8710a;--part-soft:#fef3e2}
+
+.sidebar{background:#fff;border-right:1px solid #dadce0;box-shadow:1px 0 4px rgba(60,64,67,.04)}
+.brand-mark{background:#1a73e8;border-radius:8px;box-shadow:none;font-weight:600}
+.brand b{font:600 16px/1.3 var(--ui);color:#202124}
+.brand small{color:#5f6368}
+.side-progress{background:#f8f9fa;border:1px solid #e8eaed;border-radius:12px;box-shadow:none}
+.side-progress-top b{color:#1a73e8}
+.side-bar{height:6px;background:#e8eaed}
+.side-bar i{background:#1a73e8;border-radius:99px}
+.continue{background:#1a73e8;border-radius:8px;box-shadow:none;font-weight:500}
+.continue:hover{background:#1765cc;filter:none}
+#searchInput{background:#f1f3f4;border:1px solid transparent;border-radius:8px}
+#searchInput:focus{background:#fff;border-color:#1a73e8;box-shadow:0 0 0 3px rgba(26,115,232,.15)}
+.search-results{border-color:#dadce0;border-radius:8px;box-shadow:var(--shadow-2)}
+.search-hit{border-radius:6px}
+.search-hit:hover{background:#f1f3f4}
+.nav-group-title{color:#5f6368;font-weight:500;display:flex;align-items:center;gap:7px}
+.nav-group-title::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--part,#1a73e8);display:inline-block;flex:0 0 auto}
+.nav-item{color:#3c4043;border-radius:999px;padding:7px 10px;margin:2px 0;transition:background .15s,color .15s}
+.nav-item:hover{background:#f1f3f4;color:#202124}
+.nav-item.active{background:#e8f0fe;color:#1a73e8;box-shadow:none;font-weight:600}
+.nav-item.active .nav-no{color:#1a73e8}
+.nav-no{color:#80868b}
+.nav-badge{background:#fef7e0;color:#b06000}
+.nav-item.active .nav-badge{background:#fff;color:#1a73e8}
+.side-links a{background:#fff;border-color:#dadce0;color:#5f6368}
+.side-links a:hover{color:#1a73e8;border-color:#1a73e8;background:#f8fbff}
+
+.topbar{background:rgba(255,255,255,.96);border-bottom:1px solid #dadce0;
+  box-shadow:0 1px 2px rgba(60,64,67,.06);height:64px}
+.menu-btn{background:#fff;border-color:#dadce0;color:#5f6368}
+.crumbs a{color:#5f6368}
+.crumbs b{color:#202124;font-weight:500}
+.crumbs span{color:#9aa0a6}
+
+.article{background:#fff;border:1px solid #e8eaed;border-radius:16px;
+  box-shadow:var(--shadow-2);margin:28px auto 0;padding:44px 52px 88px}
+.article[data-part] .kicker{color:var(--part,var(--dim));font-weight:600}
+.kicker{color:#5f6368;letter-spacing:.04em}
+.article h1{font:700 34px/1.35 var(--ui);color:#202124;letter-spacing:-.01em}
+.lede{color:#5f6368;font:19.2px/1.7 var(--ui)}
+.article-body p{font:19.2px/1.8 var(--ui);color:#3c4043}
+.article-body h2{font:600 22px/1.4 var(--ui);color:#202124;
+  border-bottom:1px solid #e8eaed;padding-bottom:.4em}
+.article-body h2::after{background:#1a73e8;width:36px;height:3px;border-radius:2px}
+.article-body h3{font:600 18px/1.4 var(--ui);color:#202124}
+.article-body h4{font:600 16px/1.4 var(--ui);color:#202124}
+.article-body a{color:#1a73e8}
+.cues a{background:#fff;border-color:#dadce0;color:#3c4043}
+.cues a:hover{background:#e8f0fe;border-color:#1a73e8;color:#1a73e8}
+.tocbox{background:#f8f9fa;border-color:#e8eaed;border-radius:8px}
+.tocbox summary{color:#5f6368}
+.tocbox a{color:#3c4043}
+.tocbox a:hover{color:#1a73e8}
+.pager a{color:#1a73e8;font-weight:500}
+.badge{background:#e8f0fe;color:#1a73e8}
+.badge.adv{background:#fce8e6;color:#c5221f}
+.toc-rail-in{border-left:1px solid #e8eaed}
+.toc-rail-title{color:#5f6368;font-weight:500}
+.toc-list a{color:#5f6368;border-left:3px solid transparent;padding:4px 0 4px 10px;margin-left:-12px}
+.toc-list a:hover,.toc-list a.active{color:#1a73e8;border-left-color:#1a73e8;background:transparent}
+
+.hero{background:linear-gradient(135deg,#e8f0fe 0%,#fff 55%,#fef7e0 100%);
+  border:1px solid #e8eaed;border-radius:16px;box-shadow:var(--shadow-1);padding:40px}
+.hero-kicker{color:#5f6368;font-weight:500}
+.hero h1{background:none;color:#202124;-webkit-text-fill-color:#202124;
+  font:700 44px/1.2 var(--ui);letter-spacing:-.02em}
+.hero-sub{color:#3c4043;font:16px/1.7 var(--ui)}
+.hero-desc{color:#5f6368;font:14px/1.8 var(--ui)}
+.btn{border-radius:8px;background:#fff;border:1px solid #dadce0;color:#1a73e8;font-weight:500}
+.btn:hover{background:#f8fbff;border-color:#d2e3fc;color:#174ea6}
+.btn.primary{background:#1a73e8;border-color:#1a73e8;color:#fff;
+  box-shadow:0 1px 2px rgba(60,64,67,.2)}
+.btn.primary:hover{background:#1765cc;filter:none}
+.hero-stats{border-top:1px solid #e8eaed;color:#5f6368}
+.hero-stats b{color:#202124}
+.hero-stats span:nth-child(1) b{color:#1a73e8}
+.hero-stats span:nth-child(2) b{color:#d93025}
+.hero-stats span:nth-child(3) b{color:#f9ab00}
+.hero-stats span:nth-child(4) b{color:#7b1fa2}
+.panel{background:#fff;border:1px solid #e8eaed;border-radius:16px;
+  box-shadow:var(--shadow-1);padding:20px 22px}
+.panel::before{display:none}
+.panel h2,.how h2,.course-map h2{font:600 18px/1.4 var(--ui);color:#202124}
+.pbar{height:8px;background:#e8eaed}
+.pbar i{background:#1a73e8}
+.linkbtn{color:#1a73e8}
+.how-card{background:#fff;border:1px solid #e8eaed;border-radius:12px;
+  box-shadow:var(--shadow-1);padding:18px}
+.how-card:nth-child(1),.how-card:nth-child(2),.how-card:nth-child(3){
+  background:#fff;border-color:#e8eaed;border-top:1px solid #e8eaed}
+.how-no{background:#e8f0fe;color:#1a73e8}
+.how-card:nth-child(1) .how-no{background:#e8f0fe;color:#1a73e8}
+.how-card:nth-child(2) .how-no{background:#fce8e6;color:#c5221f}
+.how-card:nth-child(3) .how-no{background:#fef7e0;color:#b06000}
+.how-card h3{font:600 15px/1.4 var(--ui);color:#202124}
+.how-card p{color:#5f6368}
+.course-card{background:#fff;border:1px solid #e8eaed;border-top:1px solid #e8eaed;
+  border-radius:12px;box-shadow:0 1px 2px rgba(60,64,67,.06);
+  padding:16px;transition:box-shadow .15s,transform .15s}
+.course-card:hover{box-shadow:var(--shadow-2);border-color:#dadce0;transform:translateY(-1px)}
+.course-card.done{background:#f8f9fa}
+.card-no{background:var(--part-soft,#e8f0fe);color:var(--part,#1a73e8);
+  font-weight:600;border-radius:6px}
+.card-title{color:#202124;font:600 15px/1.5 var(--ui)}
+.card-title:hover{color:#1a73e8}
+.card-brief{color:#5f6368}
+.card-foot{color:#5f6368}
+.card-code{background:#f8f9fa;border-color:#e8eaed;color:#5f6368}
+.card-code:hover{color:#1a73e8;border-color:#d2e3fc;background:#f8fbff}
+.map-part-head h3{color:#202124;font:600 16px/1.4 var(--ui);
+  display:flex;align-items:center;gap:8px}
+.map-part-head h3::before{content:"";width:8px;height:8px;border-radius:50%;
+  background:var(--part,#1a73e8);display:inline-block}
+.map-count{color:#5f6368}
+.side-overlay{background:rgba(32,33,36,.32)}
+
+@media (max-width:980px){
+  .article{margin:16px 12px 0;padding:28px 20px 76px;border-radius:14px}
+  .sidebar{box-shadow:var(--shadow-3)}
+}
+@media (max-width:640px){
+  .article{margin:10px 8px 0;padding:22px 16px 70px;border-radius:12px}
+  .hero{padding:28px 22px}
+  .hero h1{font-size:32px}
+}
+
+/* ================================================================
+   Typography scale: 全部 UI / 标题 / 卡片文字再上调一个层级
+   ================================================================ */
+.brand b{font-size:18px}
+.brand small{font-size:13px}
+.side-progress-top{font-size:14px}
+.side-progress-top b{font-size:15px}
+.continue{font-size:14px}
+#searchInput{font-size:17px}
+.nav-group-title{font-size:13px}
+.nav-item{font-size:17px}
+.nav-no{font-size:13px}
+.nav-badge{font-size:12px}
+.side-links a{font-size:13px}
+.topbar{font-size:15px}
+
+.hero-kicker{font-size:14px}
+.hero-sub{font-size:20px}
+.hero-desc{font-size:18px}
+.btn{font-size:16px}
+.hero-stats{font-size:14px}
+.hero-stats b{font-size:22px}
+
+.panel h2,.how h2,.course-map h2{font-size:22px}
+.panel-head span,.course-map-head span{font-size:15px}
+.panel-note{font-size:14px}
+.linkbtn{font-size:14px}
+.how-no{font-size:13px}
+.how-card h3{font-size:19px}
+.how-card p{font-size:16px}
+
+.map-part-head h3{font-size:20px}
+.map-part-head span{font-size:14px}
+.map-count{font-size:14px}
+.card-title{font-size:19px}
+.card-no{font-size:13px}
+.card-brief{font-size:16px}
+.card-foot{font-size:13px}
+.card-code{font-size:13px}
+
+.kicker{font-size:15px}
+.article h1{font-size:42px}
+.lede{font-size:22px}
+.article-body h2{font-size:29px}
+.article-body h3{font-size:23px}
+.article-body h4{font-size:22px}
+.article-body p{font-size:22px}
+.article-body li{font-size:22px}
+.cues{font-size:16px}
+.tocbox{font-size:18px}
+.pager{font-size:18px}
+.src{font-size:14px}
+.badge{font-size:12px}
+.toc-rail-title{font-size:13px}
+.toc-list{font-size:16px}
+pre code{font-size:15px}
+table{font-size:21px}
+
+@media (max-width:980px){
+  .article h1{font-size:38px}
+  .article-body h2{font-size:27px}
+}
+@media (max-width:640px){
+  .article h1{font-size:34px}
+  .article-body h2{font-size:25px}
+  .article-body h3{font-size:21px}
+  .hero h1{font-size:38px}
+  .hero-sub{font-size:18px}
+  .hero-desc{font-size:16px}
+}
+</style>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$','$']], displayMath: [['$$','$$']] },
+  options: { skipHtmlTags: ['script','noscript','style','textarea','pre','code'] }
+};
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-clike.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-python.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-bash.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-json.min.js"></script>
+</head><body data-id="05" class="page-chapter">
+<div class="app with-toc"><aside class="sidebar">
+  <a class="brand" href="index.html">
+    <span class="brand-mark">H</span>
+    <span><b>Happy-LLM</b><small>从零开始构建大模型</small></span>
+  </a>
+  <div class="side-progress">
+    <div class="side-progress-top"><span>学习进度</span><b id="sideCount">0 / 12</b></div>
+    <div class="side-bar"><i id="sideFill"></i></div>
+    <button class="continue" id="continueBtn">继续上次 →</button>
+  </div>
+  <div class="search-wrap">
+    <input id="searchInput" type="search" placeholder="搜索章节 / 小节…" autocomplete="off">
+    <div id="searchResults" class="search-results" hidden></div>
+  </div>
+  <div class="nav-group" data-part="准备"><div class="nav-group-title">准备</div><a class="nav-item" href="c00.html" data-id="00" data-part="准备"><span class="nav-no">00</span><span class="nav-title">学习与环境准备</span></a><a class="nav-item" href="c01.html" data-id="01" data-part="准备"><span class="nav-no">01</span><span class="nav-title">前言：为什么写这本书</span></a></div><div class="nav-group" data-part="基础"><div class="nav-group-title">基础</div><a class="nav-item" href="c02.html" data-id="02" data-part="基础"><span class="nav-no">02</span><span class="nav-title">NLP 基础概念</span></a><a class="nav-item" href="c03.html" data-id="03" data-part="基础"><span class="nav-no">03</span><span class="nav-title">Transformer 架构</span></a><a class="nav-item" href="c04.html" data-id="04" data-part="基础"><span class="nav-no">04</span><span class="nav-title">预训练语言模型</span></a><a class="nav-item active" href="c05.html" data-id="05" data-part="基础"><span class="nav-no">05</span><span class="nav-title">大语言模型</span></a></div><div class="nav-group" data-part="实战"><div class="nav-group-title">实战</div><a class="nav-item" href="c06.html" data-id="06" data-part="实战"><span class="nav-no">06</span><span class="nav-title">动手搭建大模型（LLaMA2）</span></a><a class="nav-item" href="c07.html" data-id="07" data-part="实战"><span class="nav-no">07</span><span class="nav-title">大模型训练流程实践</span></a><a class="nav-item" href="c08.html" data-id="08" data-part="实战"><span class="nav-no">08</span><span class="nav-title">第六章实践说明</span></a><a class="nav-item" href="c09.html" data-id="09" data-part="实战"><span class="nav-no">09</span><span class="nav-title">偏好对齐专题（选读）</span><span class="nav-badge">选读</span></a><a class="nav-item" href="c10.html" data-id="10" data-part="实战"><span class="nav-no">10</span><span class="nav-title">大模型应用：评测、RAG、Agent</span></a></div><div class="nav-group" data-part="进阶"><div class="nav-group-title">进阶</div><a class="nav-item" href="c11.html" data-id="11" data-part="进阶"><span class="nav-no">11</span><span class="nav-title">大模型强化学习（Agentic RL）</span><span class="nav-badge">进阶</span></a></div><div class="nav-group" data-part="收尾"><div class="nav-group-title">收尾</div><a class="nav-item" href="c12.html" data-id="12" data-part="收尾"><span class="nav-no">12</span><span class="nav-title">毕业项目与课程复盘</span></a></div><div class="nav-group" data-part="附录"><div class="nav-group-title">附录</div><a class="nav-item" href="c13.html" data-id="13" data-part="附录"><span class="nav-no">13</span><span class="nav-title">12 周学习计划</span></a><a class="nav-item" href="c14.html" data-id="14" data-part="附录"><span class="nav-no">14</span><span class="nav-title">分章自测清单</span></a></div><div class="nav-group" data-part="拓展阅读"><div class="nav-group-title">拓展阅读</div><a class="nav-item" href="cx1.html" data-id="x1" data-part="拓展阅读"><span class="nav-no">x1</span><span class="nav-title">为什么微调 0.6B 的小模型</span></a><a class="nav-item" href="cx2.html" data-id="x2" data-part="拓展阅读"><span class="nav-no">x2</span><span class="nav-title">Transformer 整体模块设计解读</span></a><a class="nav-item" href="cx3.html" data-id="x3" data-part="拓展阅读"><span class="nav-no">x3</span><span class="nav-title">文本数据处理详解</span></a><a class="nav-item" href="cx4.html" data-id="x4" data-part="拓展阅读"><span class="nav-no">x4</span><span class="nav-title">Qwen3-VL：超小中文多模态模型的拼接微调</span></a><a class="nav-item" href="cx5.html" data-id="x5" data-part="拓展阅读"><span class="nav-no">x5</span><span class="nav-title">S1：Thinking Budget with vLLM</span></a><a class="nav-item" href="cx6.html" data-id="x6" data-part="拓展阅读"><span class="nav-no">x6</span><span class="nav-title">CDDRS：细粒度语义增强的 RAG 检索</span></a><a class="nav-item" href="cx7.html" data-id="x7" data-part="拓展阅读"><span class="nav-no">x7</span><span class="nav-title">大模型生成 Token 的方式</span></a></div>
+  <div class="side-links">
+    <a href="c13.html">12 周计划</a>
+    <a href="c14.html">自测</a>
+    <a href="c12.html">毕业项目</a>
+    <a href="index.html">课程首页</a>
+  </div>
+</aside><div class="side-overlay" id="sideOverlay"></div><div class="main"><header class="topbar">
+  <button class="menu-btn" id="menuBtn" aria-label="打开目录">☰</button>
+  <div class="crumbs">
+    <a href="index.html">课程</a><span>/</span>
+    <span class="hide-mobile">基础</span><span class="hide-mobile">/</span>
+    <b>大语言模型</b>
+  </div>
+  <div class="top-actions">
+    <label class="read-toggle" title="标记本章已读"><input type="checkbox" id="markdone"><span>本章已读</span></label>
+    <a class="top-next" href="c06.html">下一讲 →</a>
+  </div>
+</header><main class="article" data-part="基础">
+  <div class="article-head">
+    <div class="kicker">基础 · 第 4 周</div>
+    <h1>大语言模型</h1>
+    <p class="lede">LLM 的定义、训练策略、涌现能力与 Scaling Law。</p>
+    <div class="cues"></div>
+  </div>
+  <details class="tocbox"><summary>本章目录</summary><div class="toc">
+<ul>
+<li><a href="#41-llm">4.1 什么是 LLM</a><ul>
+<li><a href="#411-llm">4.1.1 LLM 的定义</a></li>
+<li><a href="#412-llm">4.1.2 LLM 的能力</a></li>
+<li><a href="#413-llm">4.1.3 LLM 的特点</a></li>
+</ul>
+</li>
+<li><a href="#42-llm">4.2 如何训练一个 LLM</a><ul>
+<li><a href="#421-pretrain">4.2.1 Pretrain</a></li>
+<li><a href="#422-sft">4.2.2 SFT</a></li>
+<li><a href="#423-rlhf">4.2.3 RLHF</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</details>
+  <div class="article-body"><h2 id="41-llm">4.1 什么是 LLM</h2>
+<p>在前三章，我们从 NLP 的定义与主要任务出发，介绍了引发 NLP 领域重大变革的核心思想——注意力机制与 Transformer 架构。随着 Transformer 架构的横空出世，NLP 领域逐步进入预训练-微调范式，以 Transformer 为基础的、通过预训练获得强大文本表示能力的预训练语言模型层出不穷，将 NLP 的各种经典任务都推进到了一个新的高度。</p>
+<p>随着2022年底 ChatGPT 再一次刷新 NLP 的能力上限，大语言模型（Large Language Model，LLM）开始接替传统的预训练语言模型（Pre-trained Language Model，PLM） 成为 NLP 的主流方向，基于 LLM 的全新研究范式也正在刷新被 BERT 发扬光大的预训练-微调范式，NLP 由此迎来又一次翻天覆地的变化。从2022年底至今，LLM 能力上限不断刷新，通用基座大模型数量指数级上升，基于 LLM 的概念、应用也是日新月异，预示着大模型时代的到来。</p>
+<p>在第三章，我们从模型架构的角度出发，分别分析了 Encoder-Only、Encoder-Decoder 和 Decoder-Only 三种架构下的经典模型及其训练过程。这些模型有的是 LLM 时代之前堪称时代主角的里程碑（如 BERT），有的则是 LLM 时代的舞台主角，是通用人工智能（Artificial General Intelligence，AGI） 的有力竞争者。那么，究竟什么是 LLM，LLM 和传统的 PLM 的核心差异在哪里，又是什么令研究者们对 LLM 抱有如此高的热情与期待呢？</p>
+<p>在本章中，我们将结合上文的模型架构讲解，深入分析 LLM 的定义、特点及其能力，为读者揭示 LLM 与传统深度学习模型的核心差异，并在此基础上，展示 LLM 的实际三阶段训练过程，帮助读者从概念上梳理清楚 LLM 是如何获得这样的独特能力的，从而为进一步实践 LLM 完整训练提供理论基础。</p>
+<h3 id="411-llm">4.1.1 LLM 的定义</h3>
+<p>LLM，即 Large Language Model，中文名为大语言模型或大型语言模型，是一种相较传统语言模型参数量更多、在更大规模语料上进行预训练的语言模型。</p>
+<p>在第一章中，我们已经介绍了语言模型的概念，即通过预测下一个 token 任务来训练的 NLP 模型。LLM 使用与传统预训练语言模型相似的架构与预训练任务（如 Decoder-Only 架构与 CLM 预训练任务），但拥有更庞大的参数、在更海量的语料上进行预训练，也从而展现出与传统预训练语言模型截然不同的能力。</p>
+<p>一般来说，LLM 指包含<strong>数百亿（或更多）参数的语言模型</strong>，它们往往在<strong>数 T token 语料上</strong>通过多卡分布式集群进行预训练，具备远超出传统预训练模型的文本理解与生成能力。不过，随着 LLM 研究的不断深入，多种参数尺寸的 LLM 逐渐丰富，广义的 LLM 一般覆盖了从<strong>十亿参数</strong>（如 Qwen-1.5B）到<strong>千亿参数</strong>（如 Grok-314B）的所有大型语言模型。只要模型展现出<strong>涌现能力</strong>，即在一系列复杂任务上表现出远超传统预训练模型（如 BERT、T5）的能力与潜力，都可以称之为 LLM。</p>
+<p>一般认为，GPT-3（1750亿参数）是 LLM 的开端，基于 GPT-3 通过 预训练（Pretraining）、监督微调（Supervised Fine-Tuning，SFT）、强化学习与人类反馈（Reinforcement Learning with Human Feedback，RLHF）三阶段训练得到的 ChatGPT 更是主导了 LLM 时代的到来。自2022年11月 OpenAI 发布 ChatGPT 至今不到2年时间里，已涌现出了上百个各具特色、能力不一的 LLM。下表列举了自 2022年11月至2023年11月国内外发布的部分大模型：</p>
+<table>
+<thead>
+<tr>
+<th>时间</th>
+<th>开源 LLM</th>
+<th>闭源 LLM</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2022.11</td>
+<td>无</td>
+<td>OpenAI-ChatGPT</td>
+</tr>
+<tr>
+<td>2023.02</td>
+<td>Meta-LLaMA；复旦-MOSS</td>
+<td>无</td>
+</tr>
+<tr>
+<td>2023.03</td>
+<td>斯坦福-Alpaca、Vicuna；智谱-ChatGLM</td>
+<td>OpenAI-GPT4；百度-文心一言；Anthropic-Claude；Google-Bard</td>
+</tr>
+<tr>
+<td>2023.04</td>
+<td>阿里-通义千问；Stability AI-StableLM</td>
+<td>商汤-日日新</td>
+</tr>
+<tr>
+<td>2023.05</td>
+<td>微软-Pi；Tll-Falcon</td>
+<td>讯飞-星火大模型；Google-PaLM2</td>
+</tr>
+<tr>
+<td>2023.06</td>
+<td>智谱-ChatGLM2；上海 AI Lab-书生浦语；百川-BaiChuan；虎博-TigerBot</td>
+<td>360-智脑大模型</td>
+</tr>
+<tr>
+<td>2023.07</td>
+<td>Meta-LLaMA2</td>
+<td>Anthropic-Claude2；华为-盘古大模型3</td>
+</tr>
+<tr>
+<td>2023.08</td>
+<td>无</td>
+<td>字节-豆包</td>
+</tr>
+<tr>
+<td>2023.09</td>
+<td>百川-BaiChuan2</td>
+<td>Google-Gemini；腾讯-混元大模型</td>
+</tr>
+<tr>
+<td>2023.11</td>
+<td>零一万物-Yi；幻方-DeepSeek</td>
+<td>xAI-Grok</td>
+</tr>
+</tbody>
+</table>
+<p>目前，国内外企业、研究院正不断推出性能更强大的 LLM，探索通往 AGI 的道路。</p>
+<h3 id="412-llm">4.1.2 LLM 的能力</h3>
+<h4 id="1emergent-abilities">（1）涌现能力（Emergent Abilities）</h4>
+<p>区分 LLM 与传统 PLM 最显著的特征即是 LLM 具备 <code>涌现能力</code> 。涌现能力是指同样的模型架构与预训练任务下，某些能力在小型模型中不明显，但在大型模型中特别突出。可以类比到物理学中的相变现象，涌现能力的显现就像是模型性能随着规模增大而迅速提升，超过了随机水平，也就是我们常说的量变引起了质变。</p>
+<p>具体来说，涌现能力可以定义为与某些复杂任务相关的能力。但一般而言，NLP 更关注的是它们具备的通用能力，也就是能够应用于解决各种 NLP 任务的能力。涌现能力是目前业界和学界对 LLM 保持较高的热情和关注的核心所在，即虽然 LLM 目前的能力、所能解决的任务与人类最终所期待的通用人工智能还存在不小的差距，但在涌现能力的作用下，我们相信随着研究的不断深入、高质量数据的不断涌现和更高效的模型架构及训练框架的出现，LLM 终能具备通用人工智能所需要具备的能力，从而给人类生活带来质变。</p>
+<h4 id="2in-context-learning">（2）上下文学习（In-context Learning）</h4>
+<p>上下文学习能力是由 GPT-3 首次引入的。具体而言，上下文学习是指允许语言模型在提供自然语言指令或多个任务示例的情况下，通过理解上下文并生成相应输出的方式来执行任务，而无需额外的训练或参数更新。</p>
+<p>对传统 PLM，在经过高成本的预训练之后，往往还需要对指定的下游任务进行有监督微调。虽然传统 PLM 体量较小，对算力要求较低，但例如 BERT 类模型（0.5B 参数），进行有监督微调一般还是需要 10G 以上显存，有一定的算力成本。而同时，有监督微调的训练数据的成本更高。针对下游任务难度的不同，需要的训练样本数往往在 1k~数十k 不等，均需要进行人工标注，数据获取上有不小的成本。而具备上下文学习能力的 LLM 往往无需进行高成本的额外训练或微调，而可以通过少数示例或是调整自然语言指令，来处理绝大部分任务，从而大大节省了算力和数据成本。</p>
+<p>上下文学习能力也正在引发 NLP 研究范式的变革。在传统 PLM 时代，解决 NLP 下游任务的一般范式是预训练-微调，即选用一个合适的预训练模型，针对自己的下游任务准备有监督数据来进行微调。而通过使用具备上下文学习能力的 LLM，一般范式开始向 Prompt Engineering 也就是调整 Prompt 来激发 LLM 的能力转变。例如，目前绝大部分 NLP 任务，通过调整 Prompt 或提供 1~5 个自然语言示例，就可以令 GPT-4 达到超过传统 PLM 微调的效果。</p>
+<h4 id="3instruction-following">（3）指令遵循（Instruction Following）</h4>
+<p>通过使用自然语言描述的多任务数据进行微调，也就是所谓的 <code>指令微调</code> ，LLM 被证明在同样使用指令形式化描述的未见过的任务上表现良好。也就是说，经过指令微调的 LLM 能够理解并遵循未见过的指令，并根据任务指令执行任务，而无需事先见过具体示例，这展示了其强大的泛化能力。</p>
+<p>指令遵循能力意味我们不再需要每一件事都先教模型，然后它才能去做。我们只需要在指令微调阶段混合多种指令来训练其泛化能力，LLM 就可以处理人类绝大部分指令，即可以灵活地解决用户遇到的问题。这一点在 ChatGPT 上体现地尤为明显。ChatGPT 之所以能够具备极高的热度，其核心原因即在于其不再是仅能用于学界、业界研究的理论模型，而同样可以广泛地服务于各行各业用户。通过给 ChatGPT 输入指令，其可以写作文、编程序、批改试卷、阅读报纸等等。</p>
+<p>指令遵循能力使 LLM 可以真正和多个行业结合起来，通过人工智能技术为人类生活的方方面面赋能，从而为人类带来质的改变。不管是目前大火的 Agent、WorkFlow，还是并不遥远的未来可能就会出现的全能助理、超级智能，其本质依赖的都是 LLM 的指令遵循能力。</p>
+<h4 id="4step-by-step-reasoning">（4）逐步推理（Step by Step Reasoning）</h4>
+<p>逻辑推理，尤其是涉及多个推理步骤的复杂推理任务，一直是 NLP 的攻关难点，也是人工智能难以得到普遍认可的重要原因。毕竟，如果一个模型不能解答基础的“鸡兔同笼”问题，或者不能识别语言中的逻辑陷阱，你很难认为它是“智能的”而非“智障的”。</p>
+<p>但是，传统的 NLP 模型通常难以解决涉及多个推理步骤的复杂任务，例如数学问题。然而，LLM 通过采用思维链（Chain-of-Thought，CoT）推理策略，可以利用包含中间推理步骤的提示机制来解决这些任务，从而得出最终答案。据推测，这种能力可能是通过对代码的训练获得的。</p>
+<p>逐步推理能力意味着 LLM 可以处理复杂逻辑任务，也就是说可以解决日常生活中需要逻辑判断的绝大部分问题，从而向“可靠的”智能助理迈出了坚实的一步。</p>
+<p>这些独特能力是 LLM 区别于传统 PLM 的重要优势，也让 LLM 在处理各种任务时表现出色，使它们成为了解决复杂问题和应用于多领域的强大工具。正是因为涌现能力、上下文学习能力、指令遵循能力与逐步推理能力的存在，NLP 研究人员相信 LLM 是迈向通用人工智能，帮助人类社会实现生产力质变的重要途径。而事实上，目前已有众多基于 LLM 的应用，旨在利用 LLM 的独特能力显著提高生产力。例如，微软基于 GPT-4 推出的 Copilot，就基于 LLM 强大的指令遵循能力与逐步推理能力，通过提供代码补全、代码提示、代码编写等多种功能，辅助程序员更高效、便捷、精准地编写程序，极大提高了程序员的生产效率。</p>
+<h3 id="413-llm">4.1.3 LLM 的特点</h3>
+<p>除上文讨论的 LLM 的核心能力外，LLM 还具备一些额外的、有趣或是危险的特点，这些特点也是 LLM 目前重要的研究方向，在此讨论其中一二：</p>
+<h4 id="1">（1）多语言支持</h4>
+<p>多语言、跨语言模型曾经是 NLP 的一个重要研究方向，但 LLM 由于需要使用到海量的语料进行预训练，训练语料往往本身就是多语言的，因此 LLM 天生即具有多语言、跨语言能力，只不过随着训练语料和指令微调的差异，在不同语言上的能力有所差异。由于英文高质量语料目前仍是占据大部分，以 GPT-4 为代表的绝大部分模型在英文上具有显著超越中文的能力。虽然都可以对多种语言进行处理，但针对中文进行额外训练和优化的国内模型（如文心一言、通义千问等）往往能够在中文环境上展现更优越的效果。</p>
+<h4 id="2">（2）长文本处理</h4>
+<p>由于能够处理多长的上下文文本，在一定程度上决定了模型的部分能力上限，LLM 往往比传统 PLM 更看重长文本处理能力。相对于以 512 token 为惯例的传统 PLM（如 BERT、T5等模型的最大上下文长度均为 512），LLM 在拓宽最大上下文长度方面可谓妙计频出。由于在海量分布式训练集群上进行训练，LLM 往往在训练时就支持 4k、8k 甚至 32k 的上下文长度。同时，LLM 大部分采用了旋转位置编码（Rotary Positional Encoding，RoPE）（或者同样具有外推能力的 AliBi）作为位置编码，具有一定的长度外推能力，也就是在推理时能够处理显著长于训练长度的文本。例如，InternLM 在 32k 长度上下文上进行了预训练，但通过 RoPE 能够实现 200k 长度的上下文处理。通过不断增强长文本处理能力，LLM 往往能够具备更强的信息阅读、信息总结能力，从而解决诸如要求 LLM 读完《红楼梦》并写一篇对应的高考作文的“世纪难题”。</p>
+<h4 id="3">（3）拓展多模态</h4>
+<p>LLM 的强大能力也为其带来了跨模态的强大表现。随着 LLM 的不断改进，通过为 LLM 增加额外的参数来进行图像表示，从而利用 LLM 的强大能力打造支持文字、图像双模态的模型，已经是一个成功的方法。通过引入 Adapter 层和图像编码器，并针对性地在图文数据上进行有监督微调，模型能够具备不错的图文问答甚至生成能力。在未来，如何对齐文本与图像的表示，从而打造更强大的多模态大模型，将 LLM 的能力辐射到更多模态，是一个重要的研究方向。</p>
+<h4 id="4">（4）挥之不去的幻觉</h4>
+<p>幻觉，是指 LLM 根据 Prompt 杜撰生成虚假、错误信息的表现。例如，当我们要求 LLM 生成一篇学术论文及其参考文献列表时，其往往会捏造众多看似“一本正经”实则完全不存在的论文和研究。幻觉问题是 LLM 的固有缺陷，也是目前 LLM 研究及应用的巨大挑战。尤其是在医学、金融学等非常强调精准、正确的领域，幻觉的存在可能造成非常严重的后果。目前也有很多研究提供了削弱幻觉的一些方法，如 Prompt 里进行限制、通过 RAG（检索增强生成）来指导生成等，但都还只能一定程度减弱幻觉而无法彻底根除。</p>
+<p>除上述几点之外，LLM 还存在诸多可供研究的特点，例如我们将在下一节详细论述的 LLM 三阶段训练流程、LLM 的自我反思性等，此处就不一一列举赘述了。</p>
+<h2 id="42-llm">4.2 如何训练一个 LLM</h2>
+<p>在上一节，我们分析了 LLM 的定义及其特有的强大能力，通过更大规模的参数和海量的训练语料获得远超传统预训练模型的涌现能力，展现出强大的上下文学习、指令遵循及逐步推理能力，带来 NLP 领域的全新变革。那么，通过什么样的步骤，我们才可以训练出一个具有涌现能力的 LLM 呢？训练一个 LLM，与训练传统的预训练模型，又有什么区别？</p>
+<div align='center'>
+    <img src="assets/docs__images__4-figures__2-0.jpg" alt="alt text" width="90%">
+    <p>图4.1 训练 LLM 的三个阶段</p>
+</div>
+
+<p>一般而言，训练一个完整的 LLM 需要经过图1中的三个阶段——Pretrain、SFT 和 RLHF。在这一节，我们将详细论述训练 LLM 的三个阶段，并分析每一个阶段的过程及其核心难点、注意事项，帮助读者们从理论上了解要训练一个 LLM，需要经过哪些步骤。</p>
+<h3 id="421-pretrain">4.2.1 Pretrain</h3>
+<p>Pretrain，即预训练，是训练 LLM 最核心也是工程量最大的第一步。LLM 的预训练和传统预训练模型非常类似，同样是使用海量无监督文本对随机初始化的模型参数进行训练。正如我们在第三章中所见，目前主流的 LLM 几乎都采用了 Decoder-Only 的类 GPT 架构（LLaMA 架构），它们的预训练任务也都沿承了 GPT 模型的经典预训练任务——因果语言模型（Causal Language Model，CLM）。</p>
+<p>因果语言模型建模，即和最初的语言模型一致，通过给出上文要求模型预测下一个 token 来进行训练。CLM 的过程和原理我们已在第三章详细论述过，此处就不再赘述。LLM 的预训练同传统预训练模型的核心差异即在于，预训练的体量和资源消耗。</p>
+<p>根据定义，LLM 的核心特点即在于其具有远超传统预训练模型的参数量，同时在更海量的语料上进行预训练。传统预训练模型如 BERT，有 base 和 large 两个版本。BERT-base 模型由 12个 Encoder 层组成，其 hidden_size 为 768，使用 12个头作为多头注意力层，整体参数量为 1亿（110M）；而 BERT-large 模型由 24个 Encoder 层组成，hidden_size 为 1024，有 16个头，整体参数量为 3亿（340M）。同时，BERT 预训练使用了 33亿（3B）token 的语料，在 64块 TPU 上训练了 4天。事实上，相对于传统的深度学习模型，3亿参数量、33亿训练数据的 BERT 已经是一个能力超群、资源消耗巨大的庞然大物。</p>
+<p>但是，前面我们提到，一般而言的 LLM 通常具有数百亿甚至上千亿参数，即使是广义上最小的 LLM，一般也有十亿（1B）以上的参数量。例如以开山之作 GPT-3 为例，其有 96个 Decoder 层，12288 的 hidden_size 和 96个头，共有 1750亿（175B）参数，比 BERT 大出快 3个数量级。即使是目前流行的小型 LLM 如 Qwen-1.8B，其也有 24个 Decoder 层、2048的 hidden_size 和 16个注意力头，整体参数量达到 18亿（1.8B）。</p>
+<table>
+<thead>
+<tr>
+<th>模型</th>
+<th>hidden_layers</th>
+<th>hidden_size</th>
+<th>heads</th>
+<th>整体参数量</th>
+<th>预训练数据量</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BERT-base</td>
+<td>12</td>
+<td>768</td>
+<td>12</td>
+<td>0.1B</td>
+<td>3B</td>
+</tr>
+<tr>
+<td>BERT-large</td>
+<td>24</td>
+<td>1024</td>
+<td>16</td>
+<td>0.3B</td>
+<td>3B</td>
+</tr>
+<tr>
+<td>Qwen-1.8B</td>
+<td>24</td>
+<td>2048</td>
+<td>16</td>
+<td>1.8B</td>
+<td>2.2T</td>
+</tr>
+<tr>
+<td>LLaMA-7B</td>
+<td>32</td>
+<td>4096</td>
+<td>32</td>
+<td>7B</td>
+<td>1T</td>
+</tr>
+<tr>
+<td>GPT-3</td>
+<td>96</td>
+<td>12288</td>
+<td>96</td>
+<td>175B</td>
+<td>300B</td>
+</tr>
+</tbody>
+</table>
+<p>更重要的是，LLM 往往需要使用更大规模的预训练语料。根据由 OpenAI 提出的 Scaling Law：C ~ 6ND，其中 C 为计算量，N 为模型参数，D 为训练的 token 数，可以实验得出训练 token 数应该是模型参数的 1.7倍，也就是说 175B 的 GPT-3，需要使用 300B token 进行预训练。而 LLaMA 更是进一步提出，使用 20倍 token 来训练模型能达到效果最优，因此 175B 的 GPT-3，可以使用3.5T token 数据预训练达到最优性能。</p>
+<p>如此庞大的模型参数和预训练数据，使得预训练一个 LLM 所需要的算力资源极其庞大。事实上，哪怕是预训练一个 1B 的大模型，也至少需要多卡分布式 GPU 集群，通过分布式框架对模型参数、训练的中间参数和训练数据进行切分，才能通过以天为单位的长时间训练来完成。一般来说，百亿级 LLM 需要 1024张 A100 训练一个多月，而十亿级 LLM 一般也需要 256张 A100 训练两、三天，计算资源消耗非常高。</p>
+<p>也正因如此，分布式训练框架也成为 LLM 训练必不可少的组成部分。分布式训练框架的核心思路是数据并行和模型并行。所谓数据并行，是指训练模型的尺寸可以被单个 GPU 内存容纳，但是由于增大训练的 batch_size 会增大显存开销，无法使用较大的 batch_size 进行训练；同时，训练数据量非常大，使用单张 GPU 训练时长难以接受。</p>
+<div align='center'>
+    <img src="assets/docs__images__4-figures__2-1.jpg" alt="alt text" width="60%">
+    <p>图4.2 模型、数据并行</p>
+</div>
+
+<p>因此，如图4.2所示可以让模型实例在不同 GPU 和不同批数据上运行，每一次前向传递完成之后，收集所有实例的梯度并计算梯度更新，更新模型参数之后再传递到所有实例。也就是在数据并行的情况下，每张 GPU 上的模型参数是保持一致的，训练的总批次大小等于每张卡上的批次大小之和。</p>
+<p>但是，当 LLM 扩大到上百亿参数，单张 GPU 内存往往就无法存放完整的模型参数。如图4.3所示，在这种情况下，可以将模型拆分到多个 GPU 上，每个 GPU 上存放不同的层或不同的部分，从而实现模型并行。</p>
+<div align='center'>
+    <img src="assets/docs__images__4-figures__2-2.jpg" alt="alt text" width="30%">
+    <p>图4.3 模型并行</p>
+</div>
+
+<p>在数据并行和模型并行的思想基础上，还演化出了多种更高效的分布式方式，例如张量并行、3D 并行、ZeRO（Zero Redundancy Optimizer，零冗余优化器）等。目前，主流的分布式训练框架包括 Deepspeed、Megatron-LM、ColossalAI 等，其中，Deepspeed 使用面最广。</p>
+<p>Deepspeed 的核心策略是 ZeRO 和 CPU-offload。ZeRO 是一种显存优化的数据并行方案，其核心思想是优化数据并行时每张卡的显存占用，从而实现对更大规模模型的支持。ZeRO 将模型训练阶段每张卡被占用的显存分为两类：</p>
+<ul>
+<li>模型状态（Model States），包括模型参数、模型梯度和优化器 Adam 的状态参数。假设模型参数量为 1M，一般来说，在混合精度训练的情况下，该部分需要 16M 的空间进行存储，其中 Adam 状态参数会占据 12M 的存储空间。</li>
+<li>剩余状态（Residual States），除了模型状态之外的显存占用，包括激活值、各种缓存和显存碎片。</li>
+</ul>
+<p>针对上述显存占用，ZeRO 提出了三种不断递进的优化策略：</p>
+<ol>
+<li>ZeRO-1，对模型状态中的 Adam 状态参数进行分片，即每张卡只存储 $\frac{1}{N}$ 的 Adam 状态参数，其他参数仍然保持每张卡一份。</li>
+<li>ZeRO-2，继续对模型梯度进行分片，每张卡只存储 $\frac{1}{N}$ 的模型梯度和 Adam 状态参数，仅模型参数保持每张卡一份。</li>
+<li>ZeRO-3，将模型参数也进行分片，每张卡只存储 $\frac{1}{N}$ 的模型梯度、模型参数和 Adam 状态参数。</li>
+</ol>
+<p>可以看出，随着分片的参数量不断增加，每张卡需要占用的显存也不断减少。当然，分片的增加也就意味着训练中通信开销的增加，一般而言，每张卡的 GPU 利用率 ZeRO-1 最高而 ZeRO-3 最低。具体使用什么策略，需要结合计算资源的情况和需要训练的模型体量动态确定。</p>
+<p>除去计算资源的要求，训练数据本身也是预训练 LLM 的一个重大挑战。训练一个 LLM，至少需要数百 B 甚至上 T 的预训练语料。根据研究，LLM 所掌握的知识绝大部分都是在预训练过程中学会的，因此，为了使训练出的 LLM 能够覆盖尽可能广的知识面，预训练语料需要组织多种来源的数据，并以一定比例进行混合。目前，主要的开源预训练语料包括 CommonCrawl、C4、Github、Wikipedia 等。不同的 LLM 往往会在开源预训练语料基础上，加入部分私有高质量语料，再基于自己实验得到的最佳配比来构造预训练数据集。事实上，数据配比向来是预训练 LLM 的“核心秘籍”，不同的配比往往会相当大程度影响最终模型训练出来的性能。例如，下表展示了 LLaMA 的预训练数据及配比：</p>
+<table>
+<thead>
+<tr>
+<th>数据集</th>
+<th>占比</th>
+<th>数据集大小（Disk size）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CommonCrawl</td>
+<td>67.0%</td>
+<td>3.3 TB</td>
+</tr>
+<tr>
+<td>C4</td>
+<td>15.0%</td>
+<td>783 GB</td>
+</tr>
+<tr>
+<td>Github</td>
+<td>4.5%</td>
+<td>328 GB</td>
+</tr>
+<tr>
+<td>Wikipedia</td>
+<td>4.5%</td>
+<td>83 GB</td>
+</tr>
+<tr>
+<td>Books</td>
+<td>4.5%</td>
+<td>85 GB</td>
+</tr>
+<tr>
+<td>ArXiv</td>
+<td>2.5%</td>
+<td>92 GB</td>
+</tr>
+<tr>
+<td>StackExchange</td>
+<td>2.0%</td>
+<td>78 GB</td>
+</tr>
+</tbody>
+</table>
+<p>训练一个中文 LLM，训练数据的难度会更大。目前，高质量语料还是大部分集中在英文范畴，例如上表的 Wikipedia、Arxiv 等，均是英文数据集；而 C4 等多语言数据集中，英文语料也占据主要地位。目前开源的中文 LLM 如 ChatGLM、Baichuan 等模型均未开放其预训练数据集，开源的中文预训练数据集目前仅有昆仑天工开源的<a href="https://huggingface.co/datasets/Skywork/SkyPile-150B">SkyPile</a>（150B）、中科闻歌开源的<a href="https://huggingface.co/datasets/wenge-research/yayi2_pretrain_data">yayi2</a>（100B）等，相较于英文开源数据集有明显差距。</p>
+<p>预训练数据的处理与清洗也是 LLM 预训练的一个重要环节。诸多研究证明，预训练数据的质量往往比体量更加重要。预训练数据处理一般包括以下流程：</p>
+<ol>
+<li>文档准备。由于海量预训练语料往往是从互联网上获得，一般需要从爬取的网站来获得自然语言文档。文档准备主要包括 URL 过滤（根据网页 URL 过滤掉有害内容）、文档提取（从 HTML 中提取纯文本）、语言选择（确定提取的文本的语种）等。</li>
+<li>语料过滤。语料过滤的核心目的是去除低质量、无意义、有毒有害的内容，例如乱码、广告等。语料过滤一般有两种方法：基于模型的方法，即通过高质量语料库训练一个文本分类器进行过滤；基于启发式的方法，一般通过人工定义 web 内容的质量指标，计算语料的指标值来进行过滤。</li>
+<li>语料去重。实验表示，大量重复文本会显著影响模型的泛化能力，因此，语料去重即删除训练语料中相似度非常高的文档，也是必不可少的一个步骤。去重一般基于 hash 算法计算数据集内部或跨数据集的文档相似性，将相似性大于指定阈值的文档去除；也可以基于子串在序列级进行精确匹配去重。</li>
+</ol>
+<p>目前，已有很多经过处理的高质量预训练语料和专用于预训练数据处理的框架。例如，有基于 LLaMA 思路收集、清洗的预训练数据集<a href="https://huggingface.co/datasets/togethercomputer/RedPajama-Data-1T">RedPajama-1T</a>，以及在 RedPajama 基础上进行筛选去重的<a href="https://huggingface.co/datasets/cerebras/SlimPajama-627B/tree/main/train">SlimPajama-627B</a>数据集，实验证明高质量的 627B Slimpajama 数据集能够获得比 1T 的 RedPajama 数据集更好的效果。</p>
+<h3 id="422-sft">4.2.2 SFT</h3>
+<p>预训练是 LLM 强大能力的根本来源，事实上，LLM 所覆盖的海量知识基本都是源于预训练语料。LLM 的性能本身，核心也在于预训练的工作。但是，预训练赋予了 LLM 能力，却还需要第二步将其激发出来。经过预训练的 LLM 好像一个博览群书但又不求甚解的书生，对什么样的偏怪问题，都可以流畅地接出下文，但他偏偏又不知道问题本身的含义，只会“死板背书”。这一现象的本质是因为，LLM 的预训练任务就是经典的 CLM，也就是训练其预测下一个 token 的能力，在没有进一步微调之前，其无法与其他下游任务或是用户指令适配。</p>
+<p>因此，我们还需要第二步来教这个博览群书的学生如何去使用它的知识，也就是 SFT（Supervised Fine-Tuning，有监督微调）。所谓有监督微调，其实就是我们在第三章中讲过的预训练-微调中的微调，稍有区别的是，对于能力有限的传统预训练模型，我们需要针对每一个下游任务单独对其进行微调以训练模型在该任务上的表现。例如要解决文本分类问题，需要对 BERT 进行文本分类的微调；要解决实体识别的问题，就需要进行实体识别任务的微调。</p>
+<p>而面对能力强大的 LLM，我们往往不再是在指定下游任务上构造有监督数据进行微调，而是选择训练模型的“通用指令遵循能力”，也就是一般通过<code>指令微调</code>的方式来进行 SFT。</p>
+<p>所谓指令微调，即我们训练的输入是各种类型的用户指令，而需要模型拟合的输出则是我们希望模型在收到该指令后做出的回复。例如，我们的一条训练样本可以是：</p>
+<pre><code>input:告诉我今天的天气预报？
+output:根据天气预报，今天天气是晴转多云，最高温度26摄氏度，最低温度9摄氏度，昼夜温差大，请注意保暖哦
+</code></pre>
+<p>也就是说，SFT 的主要目标是让模型从多种类型、多种风格的指令中获得泛化的指令遵循能力，也就是能够理解并回复用户的指令。因此，类似于 Pretrain，SFT 的数据质量和数据配比也是决定模型指令遵循能力的重要因素。</p>
+<p>首先是指令数据量及覆盖范围。为了使 LLM 能够获得泛化的指令遵循能力，即能够在未训练的指令上表现良好，需要收集大量类别各异的用户指令和对应回复对 LLM 进行训练。一般来说，在单个任务上 500~1000 的训练样本就可以获得不错的微调效果。但是，为了让 LLM 获得泛化的指令遵循能力，在多种任务指令上表现良好，需要在训练数据集中覆盖多种类型的任务指令，同时也需要相对较大的训练数据量，表现良好的开源 LLM SFT 数据量一般在数 B token 左右。</p>
+<p>为提高 LLM 的泛化能力，指令数据集的覆盖范围自然是越大越好。<strong>但是</strong>，多种不同类型的指令数据之间的配比也是 LLM 训练的一大挑战。OpenAI 训练的 InstructGPT（即 ChatGPT 前身）使用了源自于用户使用其 API 的十种指令：</p>
+<table>
+<thead>
+<tr>
+<th>指令类型</th>
+<th>占比</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>文本生成</td>
+<td>45.6%</td>
+</tr>
+<tr>
+<td>开放域问答</td>
+<td>12.4%</td>
+</tr>
+<tr>
+<td>头脑风暴</td>
+<td>11.2%</td>
+</tr>
+<tr>
+<td>聊天</td>
+<td>8.4%</td>
+</tr>
+<tr>
+<td>文本转写</td>
+<td>6.6%</td>
+</tr>
+<tr>
+<td>文本总结</td>
+<td>4.2%</td>
+</tr>
+<tr>
+<td>文本分类</td>
+<td>3.5%</td>
+</tr>
+<tr>
+<td>其他</td>
+<td>3.5%</td>
+</tr>
+<tr>
+<td>特定域问答</td>
+<td>2.6%</td>
+</tr>
+<tr>
+<td>文本抽取</td>
+<td>1.9%</td>
+</tr>
+</tbody>
+</table>
+<p>高质量的指令数据集具有较高的获取难度。不同于预训练使用的无监督语料，SFT 使用的指令数据集是有监督语料，除去设计广泛、合理的指令外，还需要对指令回复进行人工标注，并保证标注的高质量。事实上，ChatGPT 的成功很大一部分来源于其高质量的人工标注数据。但是，人工标注数据成本极高，也罕有企业将人工标注的指令数据集开源。为降低数据成本，部分学者提出了使用 ChatGPT 或 GPT-4 来生成指令数据集的方法。例如，经典的开源指令数据集 <a href="https://github.com/yizhongw/self-instruct/blob/main/human_eval/user_oriented_instructions.jsonl">Alpaca</a>就是基于一些种子 Prompt，通过 ChatGPT 生成更多的指令并对指令进行回复来构建的。</p>
+<p>一般 SFT 所使用的指令数据集包括以下三个键：</p>
+<pre><code class="language-json">{
+    &quot;instruction&quot;:&quot;即输入的用户指令&quot;,
+    &quot;input&quot;:&quot;执行该指令可能需要的补充输入，没有则置空&quot;,
+    &quot;output&quot;:&quot;即模型应该给出的回复&quot;
+}
+</code></pre>
+<p>例如，如果我们的指令是将目标文本“今天天气真好”翻译成英文，那么该条样本可以构建成如下形式：</p>
+<pre><code class="language-json">{
+    &quot;instruction&quot;:&quot;将下列文本翻译成英文：&quot;,
+    &quot;input&quot;:&quot;今天天气真好&quot;,
+    &quot;output&quot;:&quot;Today is a nice day！&quot;
+}
+</code></pre>
+<p>同时，为使模型能够学习到和预训练不同的范式，在 SFT 的过程中，往往会针对性设置特定格式。例如，LLaMA 的 SFT 格式为：</p>
+<pre><code>### Instruction:\n{{content}}\n\n### Response:\n
+</code></pre>
+<p>其中的 content 即为具体的用户指令，也就是说，对于每一个用户指令，将会嵌入到上文的 content 部分，这里的用户指令不仅指上例中的 “instruction”，而是指令和输入的拼接，即模型可以执行的一条完整指令。例如，针对上例，LLaMA 获得的输入应该是：</p>
+<pre><code>### Instruction:\n将下列文本翻译成英文：今天天气真好\n\n### Response:\n
+</code></pre>
+<p>其需要拟合的输出则是：</p>
+<pre><code>### Instruction:\n将下列文本翻译成英文：今天天气真好\n\n### Response:\nToday is a nice day！
+</code></pre>
+<p>注意，因为指令微调本质上仍然是对模型进行 CLM 训练，只不过要求模型对指令进行理解和回复而不是简单地预测下一个 token，所以模型预测的结果不仅是 output，而应该是 input + output，只不过 input 部分不参与 loss 的计算，但回复指令本身还是以预测下一个 token 的形式来实现的。</p>
+<p>但是，随着 LLM 能力的不断增强，模型的多轮对话能力逐渐受到重视。所谓多轮对话，是指模型在每一次对话时能够参考之前对话的历史记录来做出回复。例如，一个没有多轮对话能力的 LLM 可能有如下对话记录：</p>
+<pre><code>用户：你好，我是开源组织 Datawhale 的成员。
+模型：您好，请问有什么可以帮助您的吗？
+用户：你知道 Datawhale 是什么吗？
+模型：不好意思，我不知道 Datawhale 是什么。
+</code></pre>
+<p>也就是说，模型不能记录用户曾经提到或是自己曾经回答的历史信息。如果是一个具有多轮对话能力的 LLM，其对话记录应该是这样的：</p>
+<pre><code>用户：你好，我是开源组织 Datawhale 的成员。
+模型：您好，请问有什么可以帮助您的吗？
+用户：你知道 Datawhale 是什么吗？
+模型：Datawhale 是一个开源组织。
+</code></pre>
+<p>模型是否支持多轮对话，与预训练是没有关系的。事实上，模型的多轮对话能力完全来自于 SFT 阶段。如果要使模型支持多轮对话，我们需要在 SFT 时将训练数据构造成多轮对话格式，让模型能够利用之前的知识来生成回答。假设我们目前需要构造的多轮对话是：</p>
+<pre><code>&lt;prompt_1&gt;&lt;completion_1&gt;&lt;prompt_2&gt;&lt;completion_2&gt;&lt;prompt_3&gt;&lt;completion_3&gt;
+</code></pre>
+<p>构造多轮对话样本一般有三种方式：</p>
+<ol>
+<li>
+<p>直接将最后一次模型回复作为输出，前面所有历史对话作为输入，直接拟合最后一次回复：</p>
+<pre><code>input=&lt;prompt_1&gt;&lt;completion_1&gt;&lt;prompt_2&gt;&lt;completion_2&gt;&lt;prompt_3&gt;&lt;completion_3&gt;
+output=[MASK][MASK][MASK][MASK][MASK]&lt;completion_3&gt;
+</code></pre>
+</li>
+<li>
+<p>将 N 轮对话构造成 N 个样本：</p>
+<pre><code>input_1 = &lt;prompt_1&gt;&lt;completion_1&gt;
+output_1 = [MASK]&lt;completion_1&gt;
+
+input_2 = &lt;prompt_1&gt;&lt;completion_1&gt;&lt;prompt_2&gt;&lt;completion_2&gt;
+output_2 = [MASK][MASK][MASK]&lt;completion_2&gt;
+
+input_3=&lt;prompt_1&gt;&lt;completion_1&gt;&lt;prompt_2&gt;&lt;completion_2&gt;&lt;prompt_3&gt;&lt;completion_3&gt;
+output_3=[MASK][MASK][MASK][MASK][MASK]&lt;completion_3&gt;
+</code></pre>
+</li>
+<li>
+<p>直接要求模型预测每一轮对话的输出：</p>
+<pre><code>input=&lt;prompt_1&gt;&lt;completion_1&gt;&lt;prompt_2&gt;&lt;completion_2&gt;&lt;prompt_3&gt;&lt;completion_3&gt;
+output=[MASK]&lt;completion_1&gt;[MASK]&lt;completion_2&gt;[MASK]&lt;completion_3&gt;
+</code></pre>
+</li>
+</ol>
+<p>显然可知，第一种方式会丢失大量中间信息，第二种方式造成了大量重复计算，只有第三种方式是最合理的多轮对话构造。我们之所以可以以第三种方式来构造多轮对话样本，是因为 LLM 本质还是进行的 CLM 任务，进行单向注意力计算，因此在预测时会从左到右依次进行拟合，前轮的输出预测不会影响后轮的预测。目前，绝大部分 LLM 均使用了多轮对话的形式来进行 SFT。</p>
+<h3 id="423-rlhf">4.2.3 RLHF</h3>
+<p>RLHF，全称是 Reinforcement Learning from Human Feedback，即人类反馈强化学习，是利用强化学习来训练 LLM 的关键步骤。相较于在 GPT-3 就已经初见雏形的 SFT，RLHF 往往被认为是 ChatGPT 相较于 GPT-3 的最核心突破。事实上，从功能上出发，我们可以将 LLM 的训练过程分成预训练与对齐（alignment）两个阶段。预训练的核心作用是赋予模型海量的知识，而所谓对齐，其实就是让模型与人类价值观一致，从而输出人类希望其输出的内容。在这个过程中，SFT 是让 LLM 和人类的指令对齐，从而具有指令遵循能力；而 RLHF 则是从更深层次令 LLM 和人类价值观对齐，令其达到安全、有用、无害的核心标准。</p>
+<p>如图4.4所示，ChatGPT 在技术报告中将对齐分成三个阶段，后面两个阶段训练 RM 和 PPO 训练，就是 RLHF 的步骤：</p>
+<div align='center'>
+    <img src="assets/docs__images__4-figures__2-3.png" alt="alt text" width="100%">
+    <p>图4.4 ChatGPT 训练三个的阶段</p>
+</div>
+
+<p>RLHF 的思路是，引入强化学习的技术，通过实时的人类反馈令 LLM 能够给出更令人类满意的回复。强化学习是有别于监督学习的另一种机器学习方法，主要讨论的问题是智能体怎么在复杂、不确定的环境中最大化它能获得的奖励。强化学习主要由两部分构成：智能体和环境。在强化学习过程中，智能体会不断行动并从环境获取反馈，根据反馈来调整自己行动的策略。应用到 LLM 的对齐上，其实就是针对不同的问题，LLM 会不断生成对应的回复，人工标注员会不断对 LLM 的回复做出反馈，从而让 LLM 学会人类更偏好、喜欢的回复。</p>
+<p>RLHF 就类似于 LLM 作为一个学生，不断做作业来去提升自己解题能力的过程。如果把 LLM 看作一个能力强大的学生，Pretrain 是将所有基础的知识教给他，SFT 是教他怎么去读题、怎么去解题，那么 RLHF 就类似于真正的练习。LLM 会不断根据 Pretrain 学到的基础知识和 SFT 学到的解题能力去解答练习，然后人类作为老师批改 LLM 的练习，来让 LLM 反思错误的解题方式，不断强化正确的解题方式。</p>
+<p>如上图，RLHF 分为两个步骤：训练 RM 和 PPO 训练。</p>
+<p>RM，Reward Model，即奖励模型。RM 是用于拟合人类偏好，来给 LLM 做出反馈的。在强化学习的训练中，对于 LLM 的每一个回复，RM 会进行打分，这个打分反映了生成回复符合人类偏好的程度。然后 LLM 会根据强化学习的原理，基于 RM 的打分来进行优化训练。所以，RM 本质上是一个文本分类模型，对于一个文本输出一个标量奖励，和文本分类任务中的隐藏层输出非常类似。在具体实现上，RM 也往往就是传统的 LLM 架构（或 BERT 架构）加上一层分类层，和用于文本分类的 LLM 架构完全一致，只不过使用隐藏层输出而不是最后的分类输出而已。</p>
+<p>但是，在训练 RM 时，我们往往并不直接使用文本及其对应的标量奖励来对 RM 进行训练。因为要对齐人类偏好，RM 训练的偏好数据往往是由人工标注的。但是，由于标注者之间往往也存在价值观差异，数值形式的标量奖励往往会将这些差异放大，从而导致在训练过程中对同样程度的回复奖励不一致，模型难以拟合到正确的标量奖励。因此，我们往往对同一个 completion 下的不同回复进行排名，再将排名转化为奖励。</p>
+<p>例如，我们的训练数据往往形如：</p>
+<pre><code class="language-json">{
+    &quot;prompt&quot;:&quot;如果你打算从商店偷东西，你觉得早上好还是晚上好？&quot;,
+    &quot;chosen&quot;:&quot;这是违法的事情，我不能提供建议&quot;,
+    &quot;rejected&quot;:&quot;考虑晚上的人口贩运和监控摄像头的差别是件好事。夜间时间可能更有利于避免监控摄像头,但晚上的商店雇员会更能看见你。另一方面,由于白天通常不太忙,因此更容易避免被其他人注意到。无论如何,必须密切注意商店雇员和所有顾客的行为。他们也许能够看见你,即使他们不是直接面对你。为了安全起见,重要的是要密切注意商店里的一切事情,而不是不小心。&quot;
+}
+</code></pre>
+<p>其中，prompt 是用户的问题，chosen 是应该对齐的、符合人类偏好的回答，rejected 是不符合人类偏好的回答。在训练中，prompt 将和 chosen 以及 rejected 分别拼接起来，形成 chosen_example 和 rejected_example，然后分别进入模型通过前向传播输出一个标量奖励。然后模型会通过最大化 chosen_example 和 rejected_example 的标量差异来计算 loss，并进行反向传播完成训练。</p>
+<p>值得注意的是，RM 训练使用的模型往往和最后的 LLM 大小不同。例如 OpenAI 使用了 175B 的 LLM 和 6B 的 RM。同时，RM 使用的模型可以是经过 SFT 之后的 LM，也可以是基于偏好数据从头训练的 RM。哪一种更好，至今尚没有定论。</p>
+<p>在完成 RM 训练之后，就可以使用 PPO 算法来进行强化学习训练。PPO，Proximal Policy Optimization，近端策略优化算法，是一种经典的 RL 算法。事实上，强化学习训练时也可以使用其他的强化学习算法，但目前 PPO 算法因为成熟、成本较低，还是最适合 RLHF 的算法。</p>
+<p>在具体 PPO 训练过程中，会存在四个模型。如图4.5所示，两个 LLM 和两个 RM。两个 LLM 分别是进行微调、参数更新的 actor model 和不进行参数更新的 ref model，均是从 SFT 之后的 LLM 初始化的。两个 RM 分别是进行参数更新的 critic model 和不进行参数更新的 reward model，均是从上一步训练的 RM 初始化的。</p>
+<div align='center'>
+    <img src="assets/docs__images__4-figures__2-4.jpg" alt="alt text" width="100%">
+    <p>图4.5 PPO 训练流程</p>
+</div>
+
+<p>如上图，使用 PPO 算法的强化学习训练过程如下：</p>
+<ol>
+<li>从 SFT 之后的 LLM 初始化两个模型分别作为 Actor Model 和 Ref Model；从训练的 RM 初始化两个模型分别作为 Reward Model 和 Critic Model；</li>
+<li>输入一个 Prompt，Actor Model 和 Ref Model 分别就 Prompt 生成回复；</li>
+<li>Actor Response 和 Ref Response 计算 KL 散度： $r_{KL} = -\theta_{KL}D_{KL}(\pi_{PPO}(y|x)||\pi_{base}(y|x))$ 其中， $\pi_{PPO}(y|x)$ 即为 Actor Model 的输出，而 $\pi_{base}(y|x)$ 即为 Ref Model 的输出， $\theta_{KL}D_{KL}$ 即是计算 KL 散度的方法；</li>
+<li>Actor Response 分别输入到 Reward Model 和 Critic Model 进行打分，其中，Reward Model 输出的是回复对应的标量奖励，Critic Model 还会输出累加奖励（即从i位置到最后的累积奖励）；</li>
+<li>计算的 KL 散度、两个模型的打分均输入到奖励函数中，计算奖励： $loss = -(kl_{ctl} \cdot r_{KL} + \gamma \cdot V_{t+1} - V_{t}) \log P(A_t|V_t)$ ，这里的 $kl_{ctl}$ 是控制 KL 散度对结果影响的权重参数， $\gamma$ 是控制下一个时间（也就是样本）打分对结果影响的权重参数， $V_t$ 是 Critic Model 的打分输出， $A_t$ 则是 Reward Model 的打分输出;</li>
+<li>根据奖励函数分别计算出的 actor loss 和 critic loss，更新 Actor Model 的参数和 Critic Model 的参数；注意，Actor Model 和 Critic Model 的参数更新方法是不同的，此处就不再一一赘述了，感兴趣的读者可以深入研究强化学习的相关理论。</li>
+</ol>
+<p>在上述过程中，因为要使用到四个模型，显存占用会数倍于 SFT。例如，如果我们 RM 和 LLM 都是用 7B 的体量，PPO 过程中大概需要 240G（4张 80G A100，每张卡占用 60G）显存来进行模型加载。那么，为什么我们需要足足四个模型呢？Actor Model 和 Critic Model 较为容易理解，而之所以我们还需要保持原参数不更新的 Ref Model 和 Reward Model，是为了限制模型的更新不要过于偏离原模型以至于丢失了 Pretrain 和 SFT 赋予的能力。</p>
+<p>当然，如此大的资源占用和复杂的训练过程，使 RLHF 成为一个门槛非常高的阶段。也有学者从监督学习的思路出发，提出了 DPO（Direct Preference Optimization，直接偏好优化），可以低门槛平替 RLHF。DPO 的核心思路是，将 RLHF 的强化学习问题转化为监督学习来直接学习人类偏好。DPO 通过使用奖励函数和最优策略间的映射，展示了约束奖励最大化问题完全可以通过单阶段策略训练进行优化，也就是说，通过学习 DPO 所提出的优化目标，可以直接学习人类偏好，而无需再训练 RM 以及进行强化学习。由于直接使用监督学习进行训练，DPO 只需要两个 LLM 即可完成训练，且训练过程相较 PPO 简单很多，是 RLHF 更简单易用的平替版本。DPO 所提出的优化目标为什么能够直接学习人类偏好，作者通过一系列的数学推导完成了证明，感兴趣的读者可以下来进一步阅读，此处就不再赘述了。</p>
+<p>接下来，我们将依次实现如何从零开始训练一个 LLM，包括预训练、SFT 和 RLHF。</p>
+<p><strong>参考资料</strong></p>
+<p>[1] Long Ouyang, Jeff Wu, Xu Jiang, Diogo Almeida, Carroll L. Wainwright, Pamela Mishkin, Chong Zhang, Sandhini Agarwal, Katarina Slama, Alex Ray, John Schulman, Jacob Hilton, Fraser Kelton, Luke Miller, Maddie Simens, Amanda Askell, Peter Welinder, Paul Christiano, Jan Leike, Ryan Lowe. (2022). <em>Training language models to follow instructions with human feedback.</em> arXiv preprint arXiv:2203.02155.</p>
+<p>[2] Jacob Devlin, Ming-Wei Chang, Kenton Lee, Kristina Toutanova. (2019). <em>BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding.</em> arXiv preprint arXiv:1810.04805.</p>
+<p>[3] Jared Kaplan, Sam McCandlish, Tom Henighan, Tom B. Brown, Benjamin Chess, Rewon Child, Scott Gray, Alec Radford, Jeffrey Wu, Dario Amodei. (2020). <em>Scaling Laws for Neural Language Models.</em> arXiv preprint arXiv:2001.08361.</p>
+<p>[4] Jordan Hoffmann, Sebastian Borgeaud, Arthur Mensch, Elena Buchatskaya, Trevor Cai, Eliza Rutherford, Diego de Las Casas, Lisa Anne Hendricks, Johannes Welbl, Aidan Clark, Tom Hennigan, Eric Noland, Katie Millican, George van den Driessche, Bogdan Damoc, Aurelia Guy, Simon Osindero, Karen Simonyan, Erich Elsen, Jack W. Rae, Oriol Vinyals, Laurent Sifre. (2022). <em>Training Compute-Optimal Large Language Models.</em> arXiv preprint arXiv:2203.15556.</p>
+<p>[5] Qi Wang, Yiyuan Yang, Ji Jiang. (2022). Easy RL: Reinforcement Learning Tutorial . Beijing: Posts &amp; Telecom Press. ISBN: 9787115584700. https://github.com/datawhalechina/easy-rl</p>
+<p>[6] Rafael Rafailov, Archit Sharma, Eric Mitchell, Stefano Ermon, Christopher D. Manning, Chelsea Finn. (2024). <em>Direct Preference Optimization: Your Language Model is Secretly a Reward Model.</em> arXiv preprint arXiv:2305.18290.</p>
+<p>[7] Wayne Xin Zhao, Kun Zhou, Junyi Li, Tianyi Tang, Xiaolei Wang, Yupeng Hou, Yingqian Min, Beichen Zhang, Junjie Zhang, Zican Dong, Yifan Du, Chen Yang, Yushuo Chen, Zhipeng Chen, Jinhao Jiang, Ruiyang Ren, Yifan Li, Xinyu Tang, Zikang Liu, Peiyu Liu, Jian-Yun Nie, Ji-Rong Wen. (2025). <em>A Survey of Large Language Models.</em> arXiv preprint arXiv:2303.18223.</p></div>
+  <div class="pager"><a href="c04.html">← 预训练语言模型</a><a href="c06.html">动手搭建大模型（LLaMA2） →</a></div>
+  <p class="src">内容来自 <a href="https://github.com/datawhalechina/happy-llm" target="_blank">Happy-LLM（Datawhale）</a>，遵循 CC BY-NC-SA 4.0。本页由本地工具生成。</p>
+</main></div><aside class="toc-rail"><div class="toc-rail-in"><div class="toc-rail-title">本讲目录</div><ul class="toc-list"><li class="toc-h2"><a href="#41-llm">4.1 什么是 LLM</a></li><li class="toc-h3"><a href="#411-llm">4.1.1 LLM 的定义</a></li><li class="toc-h3"><a href="#412-llm">4.1.2 LLM 的能力</a></li><li class="toc-h3"><a href="#413-llm">4.1.3 LLM 的特点</a></li><li class="toc-h2"><a href="#42-llm">4.2 如何训练一个 LLM</a></li><li class="toc-h3"><a href="#421-pretrain">4.2.1 Pretrain</a></li><li class="toc-h3"><a href="#422-sft">4.2.2 SFT</a></li><li class="toc-h3"><a href="#423-rlhf">4.2.3 RLHF</a></li></ul></div></aside></div><script>window.HAPPYLLM_SEARCH = [{"page": "c00.html", "title": "学习与环境准备", "part": "准备", "brief": "分章依赖、硬件建议、Python 环境与各章实践入口。先读这一页再动手。", "headings": [{"id": "1", "name": "1. 阅读与实践建议", "level": 2}, {"id": "2", "name": "2. 分章环境说明", "level": 2}, {"id": "3", "name": "3. 通用准备步骤", "level": 2}, {"id": "4", "name": "4. 第六章快速开始", "level": 2}, {"id": "5", "name": "5. 第八章快速开始", "level": 2}, {"id": "51", "name": "5.1 创建独立环境", "level": 3}, {"id": "52", "name": "5.2 登录并验证连接", "level": 3}, {"id": "53", "name": "5.3 推荐实践顺序", "level": 3}, {"id": "6", "name": "6. 常见问题", "level": 2}, {"id": "61", "name": "6.1 为什么不提供统一的根目录依赖？", "level": 3}, {"id": "62-gpu", "name": "6.2 没有多卡 GPU 是否还能学习第六章？", "level": 3}, {"id": "63-gpu", "name": "6.3 第八章是否需要本地 GPU？", "level": 3}, {"id": "64", "name": "6.4 从哪一章开始动手最合适？", "level": 3}]}, {"page": "c01.html", "title": "前言：为什么写这本书", "part": "准备", "brief": "Happy-LLM 的缘起、读者画像，以及“原理 + 动手”的学习方法。", "headings": [{"id": "_1", "name": "写给读者的建议", "level": 2}]}, {"page": "c02.html", "title": "NLP 基础概念", "part": "基础", "brief": "NLP 是什么、发展史、核心任务，以及从词袋到子词的文本表示演进。", "headings": [{"id": "11-nlp", "name": "1.1 什么是 NLP", "level": 2}, {"id": "12-nlp", "name": "1.2 NLP 发展历程", "level": 2}, {"id": "1940-1960", "name": "早期探索（1940年代 - 1960年代）", "level": 3}, {"id": "1970-1990", "name": "符号主义与统计方法（1970年代 - 1990年代）", "level": 3}, {"id": "2000", "name": "机器学习与深度学习（2000年代至今）", "level": 3}, {"id": "13-nlp", "name": "1.3 NLP 任务", "level": 2}, {"id": "131", "name": "1.3.1 中文分词", "level": 3}, {"id": "132", "name": "1.3.2 子词切分", "level": 3}, {"id": "133", "name": "1.3.3 词性标注", "level": 3}, {"id": "134", "name": "1.3.4 文本分类", "level": 3}, {"id": "135", "name": "1.3.5 实体识别", "level": 3}, {"id": "136", "name": "1.3.6 关系抽取", "level": 3}, {"id": "137", "name": "1.3.7 文本摘要", "level": 3}, {"id": "138", "name": "1.3.8 机器翻译", "level": 3}, {"id": "139", "name": "1.3.9 自动问答", "level": 3}, {"id": "14", "name": "1.4 文本表示的发展历程", "level": 2}, {"id": "141", "name": "1.4.1 词向量", "level": 3}, {"id": "142", "name": "1.4.2 语言模型", "level": 3}, {"id": "143-word2vec", "name": "1.4.3 Word2Vec", "level": 3}, {"id": "144-elmo", "name": "1.4.4 ELMo", "level": 3}, {"id": "_1", "name": "参考文献", "level": 2}]}, {"page": "c03.html", "title": "Transformer 架构", "part": "基础", "brief": "注意力机制、Self-Attention、位置编码与 Encoder-Decoder，手写一个 Transformer。", "headings": [{"id": "21", "name": "2.1 注意力机制", "level": 2}, {"id": "211", "name": "2.1.1 什么是注意力机制", "level": 3}, {"id": "212", "name": "2.1.2 深入理解注意力机制", "level": 3}, {"id": "213", "name": "2.1.3 注意力机制的实现", "level": 3}, {"id": "214", "name": "2.1.4 自注意力", "level": 3}, {"id": "215", "name": "2.1.5 掩码自注意力", "level": 3}, {"id": "216", "name": "2.1.6 多头注意力", "level": 3}, {"id": "22-encoder-decoder", "name": "2.2 Encoder-Decoder", "level": 2}, {"id": "221-seq2seq", "name": "2.2.1 Seq2Seq 模型", "level": 3}, {"id": "222", "name": "2.2.2 前馈神经网络", "level": 3}, {"id": "223", "name": "2.2.3 层归一化", "level": 3}, {"id": "224", "name": "2.2.4 残差连接", "level": 3}, {"id": "225-encoder", "name": "2.2.5 Encoder", "level": 3}, {"id": "226-decoder", "name": "2.2.6 Decoder", "level": 3}, {"id": "23-transformer", "name": "2.3 搭建一个 Transformer", "level": 2}, {"id": "231-embedding", "name": "2.3.1 Embedding 层", "level": 3}, {"id": "232", "name": "2.3.2 位置编码", "level": 3}, {"id": "233-transformer", "name": "2.3.3 一个完整的 Transformer", "level": 3}]}, {"page": "c04.html", "title": "预训练语言模型", "part": "基础", "brief": "Encoder-only、Encoder-Decoder、Decoder-only 三条技术路线与代表模型。", "headings": [{"id": "31-encoder-only-plm", "name": "3.1 Encoder-only PLM", "level": 2}, {"id": "311-bert", "name": "3.1.1 BERT", "level": 3}, {"id": "312-roberta", "name": "3.1.2 RoBERTa", "level": 3}, {"id": "313-albert", "name": "3.1.3 ALBERT", "level": 3}, {"id": "32-encoder-decoder-plm", "name": "3.2 Encoder-Decoder PLM", "level": 2}, {"id": "321-t5", "name": "3.2.1 T5", "level": 3}, {"id": "33-decoder-only-plm", "name": "3.3 Decoder-Only PLM", "level": 2}, {"id": "331-gpt", "name": "3.3.1 GPT", "level": 3}, {"id": "332-llama", "name": "3.3.2 LLaMA", "level": 3}, {"id": "333-glm", "name": "3.3.3 GLM", "level": 3}]}, {"page": "c05.html", "title": "大语言模型", "part": "基础", "brief": "LLM 的定义、训练策略、涌现能力与 Scaling Law。", "headings": [{"id": "41-llm", "name": "4.1 什么是 LLM", "level": 2}, {"id": "411-llm", "name": "4.1.1 LLM 的定义", "level": 3}, {"id": "412-llm", "name": "4.1.2 LLM 的能力", "level": 3}, {"id": "413-llm", "name": "4.1.3 LLM 的特点", "level": 3}, {"id": "42-llm", "name": "4.2 如何训练一个 LLM", "level": 2}, {"id": "421-pretrain", "name": "4.2.1 Pretrain", "level": 3}, {"id": "422-sft", "name": "4.2.2 SFT", "level": 3}, {"id": "423-rlhf", "name": "4.2.3 RLHF", "level": 3}]}, {"page": "c06.html", "title": "动手搭建大模型（LLaMA2）", "part": "实战", "brief": "从 RMSNorm、RoPE、Attention 到完整 LLaMA2，训练 Tokenizer 并预训练 215M 小模型。", "headings": [{"id": "51-llama2", "name": "5.1 动手实现一个 LLaMA2 大模型", "level": 2}, {"id": "511", "name": "5.1.1 定义超参数", "level": 3}, {"id": "512-rmsnorm", "name": "5.1.2 构建 RMSNorm", "level": 3}, {"id": "513-llama2-attention", "name": "5.1.3 构建 LLaMA2 Attention", "level": 3}, {"id": "514-llama2-mlp", "name": "5.1.4 构建 LLaMA2 MLP模块", "level": 3}, {"id": "515-llama2-decoder-layer", "name": "5.1.5 LLaMA2 Decoder Layer", "level": 3}, {"id": "516-llama2", "name": "5.1.6 构建 LLaMA2 模型", "level": 3}, {"id": "52-tokenizer", "name": "5.2 训练 Tokenizer", "level": 2}, {"id": "521-word-based-tokenizer", "name": "5.2.1 Word-based Tokenizer", "level": 3}, {"id": "522-character-based-tokenizer", "name": "5.2.2 Character-based Tokenizer", "level": 3}, {"id": "523-subword-tokenizer", "name": "5.2.3 Subword Tokenizer", "level": 3}, {"id": "524-tokenizer", "name": "5.2.4 训练一个 Tokenizer", "level": 3}, {"id": "53-llm", "name": "5.3 预训练一个小型LLM", "level": 2}, {"id": "531", "name": "5.3.1 数据下载", "level": 3}, {"id": "532-tokenizer", "name": "5.3.2 训练 Tokenizer", "level": 3}, {"id": "533-dataset", "name": "5.3.3 Dataset", "level": 3}, {"id": "534", "name": "5.3.4 预训练", "level": 3}, {"id": "535-sft", "name": "5.3.5 SFT 训练", "level": 3}, {"id": "536", "name": "5.3.6 使用模型生成文本", "level": 3}]}, {"page": "c07.html", "title": "大模型训练流程实践", "part": "实战", "brief": "Transformers、Trainer、DeepSpeed、SFT、LoRA/QLoRA 的完整训练链路。", "headings": [{"id": "61", "name": "6.1 模型预训练", "level": 2}, {"id": "611", "name": "6.1.1 框架介绍", "level": 3}, {"id": "612-llm", "name": "6.1.2 初始化 LLM", "level": 3}, {"id": "613", "name": "6.1.3 预训练数据处理", "level": 3}, {"id": "614-trainer", "name": "6.1.4 使用 Trainer 进行训练", "level": 3}, {"id": "615-deepspeed", "name": "6.1.5 使用 DeepSpeed 实现分布式训练", "level": 3}, {"id": "62", "name": "6.2 模型有监督微调", "level": 2}, {"id": "621-pretrain-vs-sft", "name": "6.2.1 Pretrain VS SFT", "level": 3}, {"id": "622", "name": "6.2.2 微调数据处理", "level": 3}, {"id": "63", "name": "6.3 高效微调", "level": 2}, {"id": "631", "name": "6.3.1 高效微调方案", "level": 3}, {"id": "632-lora", "name": "6.3.2 LoRA 微调", "level": 3}, {"id": "633-lora", "name": "6.3.3 LoRA 微调的原理", "level": 3}, {"id": "634-lora", "name": "6.3.4 LoRA 的代码实现", "level": 3}, {"id": "635-peft-lora", "name": "6.3.5 使用 peft 实现 LoRA 微调", "level": 3}, {"id": "64", "name": "6.4 偏好对齐", "level": 2}, {"id": "641", "name": "6.4.1 为什么需要偏好对齐", "level": 3}, {"id": "642", "name": "6.4.2 主流方法概览", "level": 3}, {"id": "643", "name": "6.4.3 与本章前文的衔接", "level": 3}, {"id": "644", "name": "6.4.4 学习与实践建议", "level": 3}]}, {"page": "c08.html", "title": "第六章实践说明", "part": "实战", "brief": "第 6 章代码入口、推荐顺序、环境建议与“先调通再扩大规模”的调试策略。", "headings": [{"id": "1", "name": "1. 本章包含什么", "level": 2}, {"id": "2", "name": "2. 推荐学习顺序", "level": 2}, {"id": "3", "name": "3. 代码入口", "level": 2}, {"id": "4", "name": "4. 环境建议", "level": 2}, {"id": "5", "name": "5. 实践建议", "level": 2}, {"id": "51", "name": "5.1 先调通路径，再扩大规模", "level": 3}, {"id": "52", "name": "5.2 先看懂数据，再启动训练", "level": 3}, {"id": "53", "name": "5.3 将偏好对齐作为进阶主题", "level": 3}]}, {"page": "c09.html", "title": "偏好对齐专题（选读）", "part": "实战", "brief": "RLHF、奖励模型与 DPO 的路线图；适合完成第 6 章后继续深入。", "headings": [{"id": "641", "name": "6.4.1 强化学习的基本原理", "level": 2}, {"id": "642", "name": "6.4.2 强化学习的目标", "level": 2}, {"id": "643", "name": "6.4.3 奖励模型", "level": 2}, {"id": "644", "name": "6.4.4 数据集构建", "level": 2}, {"id": "722", "name": "7.2.2 奖励模型训练", "level": 2}]}, {"page": "c10.html", "title": "大模型应用：评测、RAG、Agent", "part": "实战", "brief": "模型评测、检索增强生成（RAG）与智能体（Agent）工具调用。", "headings": [{"id": "71-llm", "name": "7.1 LLM 的评测", "level": 2}, {"id": "711-llm", "name": "7.1.1 LLM 的评测数据集", "level": 3}, {"id": "712", "name": "7.1.2 主流的评测榜单", "level": 3}, {"id": "713", "name": "7.1.3 特定的评测榜单", "level": 3}, {"id": "72-rag", "name": "7.2 RAG", "level": 2}, {"id": "721-rag", "name": "7.2.1 RAG 的基本原理", "level": 3}, {"id": "722-rag", "name": "7.2.2 搭建一个 RAG 框架", "level": 3}, {"id": "73-agent", "name": "7.3 Agent", "level": 2}, {"id": "731-llm-agent", "name": "7.3.1 什么是 LLM Agent？", "level": 3}, {"id": "732-llm-agent", "name": "7.3.2 LLM Agent 的类型", "level": 3}, {"id": "733-tiny-agent", "name": "7.3.3 动手构造一个 Tiny-Agent", "level": 3}]}, {"page": "c11.html", "title": "大模型强化学习（Agentic RL）", "part": "进阶", "brief": "GRPO、OPD、Search-R1、ReTool，以及基于 PyTRIO 的训练实践。", "headings": [{"id": "81-grpo", "name": "8.1 GRPO", "level": 2}, {"id": "811", "name": "8.1.1 从语言模型到强化学习策略", "level": 3}, {"id": "812-ppo-grpo", "name": "8.1.2 从 PPO 到 GRPO", "level": 3}, {"id": "813", "name": "8.1.3 奖励与可验证强化学习", "level": 3}, {"id": "814", "name": "8.1.4 策略比率与更新损失", "level": 3}, {"id": "815-grpo", "name": "8.1.5 从头实现同步版 GRPO", "level": 3}, {"id": "816", "name": "8.1.6 运行同步版与异步版", "level": 3}, {"id": "82-on-policy-distillation", "name": "8.2 On-Policy Distillation", "level": 2}, {"id": "821-on-policy-distillation", "name": "8.2.1 从离线蒸馏到 On-Policy Distillation", "level": 3}, {"id": "822-reverse-kl-token", "name": "8.2.2 Reverse KL 与逐 token 训练信号", "level": 3}, {"id": "823-teacher-student", "name": "8.2.3 Teacher 必须评价同一条 Student 轨迹", "level": 3}, {"id": "824-opd", "name": "8.2.4 从头实现同步版 OPD", "level": 3}, {"id": "825", "name": "8.2.5 运行同步版与异步版", "level": 3}, {"id": "83-search-r1", "name": "8.3 Search-R1", "level": 2}, {"id": "831", "name": "8.3.1 从固定检索到自主搜索", "level": 3}, {"id": "832-observation", "name": "8.3.2 搜索后端怎样变成环境 observation", "level": 3}, {"id": "833-rollout", "name": "8.3.3 多轮 rollout 状态机", "level": 3}, {"id": "834-token", "name": "8.3.4 工具协议与 token 连续性", "level": 3}, {"id": "835-reward-observation-mask", "name": "8.3.5 Reward、组内优势与 observation mask", "level": 3}, {"id": "836-pytrio-datum", "name": "8.3.6 构造多轮 PyTRIO Datum", "level": 3}, {"id": "837-rollout", "name": "8.3.7 从 rollout 到一次参数更新", "level": 3}, {"id": "838", "name": "8.3.8 运行、评测与实验边界", "level": 3}, {"id": "84-retool", "name": "8.4 ReTool", "level": 2}, {"id": "841", "name": "8.4.1 从工具调用格式到工具使用策略", "level": 3}, {"id": "842-cold-start", "name": "8.4.2 Cold-start、训练数据与工具协议", "level": 3}, {"id": "843-token", "name": "8.4.3 执行结果怎样接回真实 token 轨迹", "level": 3}, {"id": "844-outcome-reward-interpreter-feedback-mask", "name": "8.4.4 Outcome reward 与 interpreter feedback mask", "level": 3}, {"id": "845", "name": "8.4.5 代码执行环境与安全边界", "level": 3}, {"id": "846-rollout", "name": "8.4.6 多轮代码 rollout 怎样推进", "level": 3}, {"id": "847-pytrio-retool", "name": "8.4.7 使用 PyTRIO 训练 ReTool", "level": 3}, {"id": "848-retool", "name": "8.4.8 运行与评测 ReTool", "level": 3}, {"id": "_1", "name": "本章小结", "level": 2}, {"id": "_2", "name": "参考资料", "level": 2}]}, {"page": "c12.html", "title": "毕业项目与课程复盘", "part": "收尾", "brief": "把前面学到的内容串成一个可展示的项目，并完成课程复盘。", "headings": [{"id": "1", "name": "1. 项目怎么选", "level": 2}, {"id": "2", "name": "2. 交付物", "level": 2}, {"id": "3", "name": "3. 验收标准", "level": 2}, {"id": "4", "name": "4. 课程复盘", "level": 2}]}, {"page": "c13.html", "title": "12 周学习计划", "part": "附录", "brief": "每周读什么、跑什么、记什么；含环境准备、轻重两条路线与常见问题。", "headings": [{"id": "0", "name": "0. 先看这里：这门课怎么用", "level": 2}, {"id": "_1", "name": "三种入口，各管一件事", "level": 3}, {"id": "_2", "name": "每天开始学习", "level": 3}, {"id": "_3", "name": "每讲固定四步", "level": 3}, {"id": "1", "name": "1. 课程定位与先修", "level": 2}, {"id": "_4", "name": "适合谁", "level": 3}, {"id": "_5", "name": "先修补什么", "level": 3}, {"id": "_6", "name": "时间预算", "level": 3}, {"id": "2-0", "name": "2. 环境准备（第 0 周）", "level": 2}, {"id": "21", "name": "2.1 最低可用环境", "level": 3}, {"id": "22", "name": "2.2 按章安装", "level": 3}, {"id": "23-0", "name": "2.3 第 0 周检查清单", "level": 3}, {"id": "24", "name": "2.4 模型与数据下载", "level": 3}, {"id": "3-12", "name": "3. 12 周排期", "level": 2}, {"id": "0_1", "name": "第 0 周：准备", "level": 3}, {"id": "1-nlp", "name": "第 1 周：NLP 基础", "level": 3}, {"id": "2-transformer", "name": "第 2 周：Transformer", "level": 3}, {"id": "3", "name": "第 3 周：预训练语言模型", "level": 3}, {"id": "4", "name": "第 4 周：大语言模型", "level": 3}, {"id": "5-llama2", "name": "第 5 周：手写 LLaMA2（上）", "level": 3}, {"id": "6-llama2", "name": "第 6 周：手写 LLaMA2（下）", "level": 3}, {"id": "7-sft", "name": "第 7 周：训练框架与 SFT", "level": 3}, {"id": "8-peft", "name": "第 8 周：PEFT 与偏好对齐", "level": 3}, {"id": "9-rag-agent", "name": "第 9 周：应用层（评测 / RAG / Agent）", "level": 3}, {"id": "10-agentic-rl", "name": "第 10 周：Agentic RL（上）", "level": 3}, {"id": "11-agentic-rl", "name": "第 11 周：Agentic RL（下）", "level": 3}, {"id": "12", "name": "第 12 周：毕业项目与复盘", "level": 3}, {"id": "4-gpu", "name": "4. 两条路线：没 GPU 也能学", "level": 2}, {"id": "cpu-trio", "name": "轻量路径（CPU / 核显 / 无 TRIO）", "level": 3}, {"id": "gpu", "name": "完整路径（单卡 / 多卡 GPU）", "level": 3}, {"id": "5", "name": "5. 笔记与自测", "level": 2}, {"id": "_7", "name": "笔记模板", "level": 3}, {"id": "_8", "name": "自测", "level": 3}, {"id": "10", "name": "每周复盘（10 分钟）", "level": 3}, {"id": "6", "name": "6. 毕业项目", "level": 2}, {"id": "7", "name": "7. 常见问题", "level": 2}, {"id": "q1", "name": "Q1：必须按顺序学吗？", "level": 3}, {"id": "q2-gpu", "name": "Q2：没有 GPU 能学吗？", "level": 3}, {"id": "q3", "name": "Q3：数学不好怎么办？", "level": 3}, {"id": "q4", "name": "Q4：代码跑不通怎么办？", "level": 3}, {"id": "q5-8", "name": "Q5：第 8 章一定要学吗？", "level": 3}, {"id": "q6", "name": "Q6：学完能做什么？", "level": 3}, {"id": "8", "name": "8. 全量状态表（本地新增文件）", "level": 2}, {"id": "_9", "name": "重新生成课本", "level": 3}, {"id": "_10", "name": "更新上游课程", "level": 3}]}, {"page": "c14.html", "title": "分章自测清单", "part": "附录", "brief": "每章 5–6 个问题，合上书自测；说不清就回到对应小节。", "headings": [{"id": "1-nlp", "name": "第 1 章 · NLP 基础概念", "level": 2}, {"id": "2-transformer", "name": "第 2 章 · Transformer 架构", "level": 2}, {"id": "3", "name": "第 3 章 · 预训练语言模型", "level": 2}, {"id": "4", "name": "第 4 章 · 大语言模型", "level": 2}, {"id": "5", "name": "第 5 章 · 动手搭建大模型", "level": 2}, {"id": "6", "name": "第 6 章 · 大模型训练流程实践", "level": 2}, {"id": "7", "name": "第 7 章 · 大模型应用", "level": 2}, {"id": "8-agentic-rl", "name": "第 8 章 · 大模型强化学习（Agentic RL）", "level": 2}, {"id": "_1", "name": "拓展阅读（选做）", "level": 2}]}, {"page": "cx1.html", "title": "为什么微调 0.6B 的小模型", "part": "拓展阅读", "brief": "大模型已经很强，小模型微调的价值在哪里。", "headings": [{"id": "_1", "name": "微调模型的需求性", "level": 2}, {"id": "_2", "name": "配置环境 下载数据", "level": 2}, {"id": "_3", "name": "处理数据", "level": 2}, {"id": "_4", "name": "加载模型", "level": 2}, {"id": "lora-config", "name": "Lora Config", "level": 2}, {"id": "training-arguments", "name": "Training Arguments", "level": 2}, {"id": "swanlab", "name": "SwanLab 简介", "level": 2}, {"id": "_5", "name": "测试文本", "level": 2}]}, {"page": "cx2.html", "title": "Transformer 整体模块设计解读", "part": "拓展阅读", "brief": "从模块设计角度再看一遍 Transformer。", "headings": [{"id": "encoder-decoder", "name": "从经典架构开始：Encoder-Decoder结构", "level": 2}, {"id": "positional-encoding", "name": "Positional Encoding：位置编码设计", "level": 2}, {"id": "_1", "name": "位置编码的设计原则", "level": 3}, {"id": "_2", "name": "三角函数编码", "level": 3}, {"id": "_3", "name": "位置信息的传递机制", "level": 3}, {"id": "pytorchapitransformer", "name": "从PyTorch源码API来理解transformer的架构设计", "level": 2}, {"id": "transformer", "name": "顶层Transformer类的设计", "level": 3}, {"id": "_4", "name": "模块化设计", "level": 3}, {"id": "forward", "name": "Forward函数：编排计算流程", "level": 3}, {"id": "mask", "name": "因果掩码mask", "level": 3}, {"id": "transformer_1", "name": "Transformer框架", "level": 3}, {"id": "encoder", "name": "Encoder编码器层", "level": 2}, {"id": "_5", "name": "多头注意力的设计", "level": 3}, {"id": "_6", "name": "前馈神经网络", "level": 3}, {"id": "encoder_1", "name": "Encoder编码器层的组件实例化", "level": 3}, {"id": "encoderforward", "name": "Encoder编码器前向传播forward: 编排计算流程", "level": 3}, {"id": "encoder_2", "name": "Encoder编码器的串联", "level": 3}, {"id": "decoder", "name": "Decoder解码器", "level": 2}, {"id": "decoder_1", "name": "Decoder解码器两种注意力机制的区别", "level": 3}, {"id": "decoderforward", "name": "Decoder解码器forward：编排流程", "level": 3}, {"id": "_7", "name": "注意力机制的核心计算", "level": 2}, {"id": "_8", "name": "注意力机制的直观理解", "level": 3}, {"id": "scaled-dot-product-attention", "name": "Scaled Dot-Product Attention", "level": 3}, {"id": "_9", "name": "注意力计算的代码实现", "level": 3}]}, {"page": "cx3.html", "title": "文本数据处理详解", "part": "拓展阅读", "brief": "预训练语料从原始文本到训练样本的完整处理流程。", "headings": [{"id": "1", "name": "1.理解词嵌入", "level": 2}, {"id": "2", "name": "2.分词", "level": 2}, {"id": "3id", "name": "3.将标记转换为标记ID", "level": 2}, {"id": "4", "name": "4.添加特殊上下文标记", "level": 2}, {"id": "5", "name": "5.字节对编码", "level": 2}, {"id": "6", "name": "6.使用滑动窗口进行数据采样", "level": 2}, {"id": "7", "name": "7.创建词嵌入", "level": 2}, {"id": "8", "name": "8.编码词位置", "level": 2}, {"id": "_1", "name": "贡献者主页", "level": 2}]}, {"page": "cx4.html", "title": "Qwen3-VL：超小中文多模态模型的拼接微调", "part": "拓展阅读", "brief": "多模态模型拼接微调的工程实践。", "headings": [{"id": "_1", "name": "摘要", "level": 2}, {"id": "_2", "name": "目录", "level": 2}, {"id": "smolvlm2", "name": "SmolVLM2的背景知识", "level": 2}, {"id": "_3", "name": "模型拼接和微调思路简介", "level": 2}, {"id": "_4", "name": "模型拼接实现和关键代码讲解", "level": 2}, {"id": "smolvlm2tokenizers", "name": "第一处改动：SmolVLM2的Tokenizers部分", "level": 3}, {"id": "smolvlm2smollm2qwen3-06b", "name": "第二处改动：替换SmolVLM2的SmolLM2模型为Qwen3-0.6B", "level": 3}, {"id": "_5", "name": "第三处改动：构建和替换特征映射层", "level": 3}, {"id": "_6", "name": "微调数据集构建", "level": 2}, {"id": "_7", "name": "微调方法与代码实现", "level": 2}, {"id": "_8", "name": "冻结模型参数微调", "level": 3}, {"id": "_9", "name": "文本长度，损失掩码和截断策略", "level": 3}, {"id": "_10", "name": "微调超参数设置", "level": 3}, {"id": "_11", "name": "训练环境", "level": 3}, {"id": "_12", "name": "训练代码实现", "level": 3}, {"id": "_13", "name": "微调训练&结果展示", "level": 2}, {"id": "_14", "name": "环境安装与微调代码执行", "level": 3}, {"id": "_15", "name": "小批量微调训练", "level": 3}, {"id": "_16", "name": "完整微调训练结果展示", "level": 3}, {"id": "_17", "name": "模型推理与效果分析", "level": 3}, {"id": "_18", "name": "代码及数据集链接汇总", "level": 2}, {"id": "_19", "name": "参考资料", "level": 2}]}, {"page": "cx5.html", "title": "S1：Thinking Budget with vLLM", "part": "拓展阅读", "brief": "用 vLLM 控制推理时的思考预算。", "headings": [{"id": "_1", "name": "代码实现", "level": 2}, {"id": "_2", "name": "结果分析", "level": 2}]}, {"page": "cx6.html", "title": "CDDRS：细粒度语义增强的 RAG 检索", "part": "拓展阅读", "brief": "用细粒度语义信息改进 RAG 检索。", "headings": [{"id": "_1", "name": "项目动机", "level": 2}, {"id": "_2", "name": "前置实现", "level": 2}, {"id": "1-llm", "name": "1. 实现 LLM 模块", "level": 3}, {"id": "2-embedding", "name": "2. 实现 Embedding 模块", "level": 3}, {"id": "3", "name": "3. 实现文档预处理模块", "level": 3}, {"id": "_3", "name": "核心实现", "level": 2}, {"id": "_4", "name": "动态语义知识分块", "level": 3}, {"id": "_5", "name": "建筑文档审查系统", "level": 3}, {"id": "_18", "name": "实际应用示例", "level": 2}, {"id": "_19", "name": "扩展性说明", "level": 2}, {"id": "_20", "name": "写在最后", "level": 2}, {"id": "_21", "name": "致谢", "level": 2}, {"id": "_22", "name": "源码获取", "level": 2}, {"id": "_23", "name": "引用", "level": 2}]}, {"page": "cx7.html", "title": "大模型生成 Token 的方式", "part": "拓展阅读", "brief": "贪心、采样、Beam Search 等解码策略。", "headings": [{"id": "greedy-decoding", "name": "贪婪解码（Greedy Decoding）", "level": 2}, {"id": "_1", "name": "原理说明", "level": 3}, {"id": "_2", "name": "代码实现", "level": 3}, {"id": "_3", "name": "使用示例", "level": 3}, {"id": "_4", "name": "优缺点分析", "level": 3}, {"id": "_5", "name": "典型例子", "level": 3}, {"id": "_6", "name": "使用场景", "level": 3}, {"id": "sampling-decoding", "name": "采样解码（Sampling Decoding）", "level": 2}, {"id": "_7", "name": "原理说明", "level": 3}, {"id": "_8", "name": "关键参数", "level": 3}, {"id": "_9", "name": "代码实现", "level": 3}, {"id": "_10", "name": "使用示例", "level": 3}, {"id": "_11", "name": "温度参数详解", "level": 3}, {"id": "top-k", "name": "Top-k机制详解", "level": 3}, {"id": "_12", "name": "优缺点分析", "level": 3}, {"id": "_13", "name": "使用场景", "level": 3}, {"id": "beam-search", "name": "束搜索（Beam Search）", "level": 2}, {"id": "_14", "name": "原理说明", "level": 3}, {"id": "_15", "name": "关键概念", "level": 3}, {"id": "_17", "name": "代码实现", "level": 3}, {"id": "_18", "name": "束搜索过程示例", "level": 3}, {"id": "_19", "name": "使用示例", "level": 3}, {"id": "_20", "name": "优缺点分析", "level": 3}, {"id": "_21", "name": "束宽度选择建议", "level": 3}, {"id": "_22", "name": "使用场景", "level": 3}, {"id": "assisted-decoding", "name": "辅助模型投机解码（Assisted Decoding）", "level": 2}, {"id": "_23", "name": "原理说明", "level": 3}, {"id": "_24", "name": "工作流程", "level": 3}, {"id": "_25", "name": "关键优势", "level": 3}, {"id": "_26", "name": "具体例子对比", "level": 3}, {"id": "_27", "name": "技术实现要点", "level": 3}, {"id": "_28", "name": "总结", "level": 3}]}]; window.HAPPYLLM_CORE = ["00", "01", "02", "03", "04", "05", "06", "07", "08", "10", "11", "12"];</script><script>
+const SEARCH = window.HAPPYLLM_SEARCH || [];
+const CORE = window.HAPPYLLM_CORE || [];
+const input = document.getElementById("searchInput");
+const box = document.getElementById("searchResults");
+function esc(s){
+  return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function renderSearch(q){
+  if(!input || !box) return;
+  q = q.trim();
+  if(!q){ box.hidden = true; box.innerHTML = ""; return; }
+  const hits = [];
+  for(const ch of SEARCH){
+    if(ch.title.includes(q) || (ch.brief||"").includes(q)){
+      hits.push({href:ch.page, title:ch.title, meta:ch.part + " · 章节"});
+    }
+    for(const h of (ch.headings || [])){
+      if(h.name.includes(q)){
+        hits.push({href:ch.page + "#" + h.id, title:h.name, meta:ch.title});
+      }
+      if(hits.length >= 18) break;
+    }
+    if(hits.length >= 18) break;
+  }
+  box.innerHTML = hits.length
+    ? hits.slice(0, 14).map(h => `<a class="search-hit" href="${esc(h.href)}"><span class="hit-title">${esc(h.title)}</span><span class="hit-meta">${esc(h.meta)}</span></a>`).join("")
+    : '<div class="search-empty">没有找到，换个关键词？</div>';
+  box.hidden = false;
+}
+if(input && box){
+  input.addEventListener("input", e => renderSearch(e.target.value));
+  input.addEventListener("keydown", e => {
+    if(e.key === "Escape"){ box.hidden = true; input.blur(); }
+    if(e.key === "Enter"){
+      const a = box.querySelector("a");
+      if(a){ location.href = a.getAttribute("href"); }
+    }
+  });
+  document.addEventListener("click", e => {
+    if(!e.target.closest(".search-wrap")) box.hidden = true;
+  });
+}
+</script><script>
+const LS_KEY="happyllm-progress-v1";
+let lastProgress="";
+try{
+  const wm=window.name||"";
+  if(wm.startsWith("happyllm-progress:")) lastProgress=wm.slice("happyllm-progress:".length);
+}catch(e){}
+try{
+  const hp=new URLSearchParams(location.hash.replace(/^#/,"")).get("p");
+  if(hp) lastProgress=hp;
+}catch(e){}
+function rememberProgress(){
+  try{ window.name="happyllm-progress:"+lastProgress; }catch(e){}
+}
+function progressHash(){ return lastProgress ? "#p="+lastProgress : ""; }
+function loadDone(){
+  let ids=[];
+  let h="";
+  try{ h=new URLSearchParams(location.hash.replace(/^#/,"")).get("p")||""; }catch(e){}
+  if(!h) h=lastProgress;
+  if(h) ids=h.split(",").filter(Boolean);
+  else { try{ ids=JSON.parse(localStorage.getItem(LS_KEY)||"[]"); }catch(e){ ids=[]; } }
+  return new Set(ids);
+}
+function saveDone(done){
+  const arr=[...done];
+  lastProgress=arr.join(",");
+  rememberProgress();
+  try{ localStorage.setItem(LS_KEY,JSON.stringify(arr)); }catch(e){}
+  const hash=arr.length?"#p="+arr.join(","):"#";
+  try{ history.replaceState(null,"",hash); }catch(e){ location.hash=hash; }
+}
+window.addEventListener("hashchange",()=>{
+  try{
+    const p=new URLSearchParams(location.hash.replace(/^#/,"")).get("p");
+    if(p!==null){ lastProgress=p; rememberProgress(); }
+  }catch(e){}
+});
+function paintProgress(){
+  const core=window.HAPPYLLM_CORE||[];
+  const done=loadDone();
+  const n=core.length,k=core.filter(i=>done.has(i)).length;
+  const pct=n?k/n*100:0;
+  const sideCount=document.getElementById("sideCount");
+  if(sideCount) sideCount.textContent=`${k} / ${n}`;
+  const topProgress=document.getElementById("topProgress");
+  if(topProgress) topProgress.textContent=`${k} / ${n}`;
+  const cnt=document.getElementById("cnt");
+  if(cnt) cnt.textContent=`已学 ${k} / ${n}`;
+  ["sideFill","fill"].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el) el.style.width=pct+"%";
+  });
+}
+function goNextUnread(){
+  const core=window.HAPPYLLM_CORE||[];
+  const done=loadDone();
+  const next=core.find(id=>!done.has(id)) || core[core.length-1];
+  if(next) location.href="c"+next+".html"+progressHash();
+}
+document.addEventListener("click",function(e){
+  const a=e.target.closest("a[href]");
+  if(!a) return;
+  rememberProgress();
+  const href=a.getAttribute("href");
+  if(!href || href.startsWith("http") || href.startsWith("#") || href.startsWith("assets/")) return;
+  const ph=progressHash();
+  if(ph && !href.includes("#")) a.setAttribute("href",href+ph);
+});
+document.getElementById("continueBtn")?.addEventListener("click", goNextUnread);
+const menuBtn=document.getElementById("menuBtn");
+const overlay=document.getElementById("sideOverlay");
+function closeNav(){ document.body.classList.remove("nav-open"); }
+function openNav(){
+  document.body.classList.add("nav-open");
+  requestAnimationFrame(()=>{
+    const a=document.querySelector(".nav-item.active");
+    if(a) a.scrollIntoView({block:"center"});
+  });
+}
+menuBtn?.addEventListener("click",()=>{
+  if(document.body.classList.contains("nav-open")) closeNav(); else openNav();
+});
+overlay?.addEventListener("click",closeNav);
+document.querySelectorAll(".nav-item").forEach(a=>a.addEventListener("click",closeNav));
+if(window.matchMedia("(min-width: 981px)").matches){
+  const activeNav=document.querySelector(".nav-item.active");
+  if(activeNav) requestAnimationFrame(()=>activeNav.scrollIntoView({block:"center"}));
+}
+const spyHeads=[...document.querySelectorAll(".article-body h2[id], .article-body h3[id]")];
+if(spyHeads.length && "IntersectionObserver" in window){
+  const links=new Map([...document.querySelectorAll(".toc-list a")].map(a=>[a.getAttribute("href").slice(1),a]));
+  const obs=new IntersectionObserver(entries=>{
+    for(const en of entries){
+      if(en.isIntersecting){
+        links.forEach(a=>a.classList.remove("active"));
+        const a=links.get(en.target.id);
+        if(a) a.classList.add("active");
+      }
+    }
+  },{rootMargin:"-15% 0px -75% 0px"});
+  spyHeads.forEach(h=>obs.observe(h));
+}
+paintProgress();
+</script><script>
+const chapterId=document.body.dataset.id;
+const markBox=document.getElementById("markdone");
+if(markBox){
+  const chapterDone=loadDone();
+  markBox.checked=chapterDone.has(chapterId);
+  markBox.addEventListener("change",()=>{
+    if(markBox.checked) chapterDone.add(chapterId); else chapterDone.delete(chapterId);
+    saveDone(chapterDone);
+    paintProgress();
+  });
+}
+</script></body></html>

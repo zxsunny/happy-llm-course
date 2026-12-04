@@ -1,0 +1,2839 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f8f7ff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>动手搭建大模型（LLaMA2） · Happy-LLM 课程</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism.min.css">
+<style>
+:root{
+  --ink:#221d3f;--dim:#6d6788;--line:#e6e0f7;--paper:#f8f7ff;
+  --side:#f2efff;--accent:#6d5dfc;--accent-soft:#e9e5ff;
+  --code:#f1eeff;--soft:#f4f1ff;--warn:#c2410c;
+  --c-indigo:#4f46e5;--c-violet:#8b5cf6;--c-pink:#ec4899;
+  --c-orange:#fb923c;--c-cyan:#06b6d4;--c-amber:#f59e0b;--c-slate:#64748b;
+  --grad:linear-gradient(90deg,#4f46e5,#8b5cf6,#ec4899,#fb923c);
+  --ui:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC",sans-serif;
+  --serif:"Songti SC","Noto Serif SC",Georgia,"Times New Roman",serif;
+  --mono:"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;color:var(--ink);font:17px/1.95 var(--serif);
+  background:
+    radial-gradient(circle at 8% 0%, #e8ecff 0, transparent 34%),
+    radial-gradient(circle at 92% 8%, #ffe8f4 0, transparent 34%),
+    radial-gradient(circle at 70% 100%, #fff1e6 0, transparent 38%),
+    var(--paper)}
+::selection{background:#ddd6fe;color:#312e81}
+a{color:#5b4ff0}
+a:hover{color:#db2777}
+img{max-width:100%;height:auto;display:block;margin:1.4em auto;border-radius:4px}
+code{background:var(--code);padding:.12em .35em;border-radius:3px;
+  font:.86em/1.4 var(--mono)}
+pre{background:var(--code);padding:14px 16px;border-radius:6px;overflow:auto;
+  border:1px solid var(--line);position:relative}
+pre code{background:none;padding:0;font-size:13px;font-family:var(--mono)}
+table{border-collapse:collapse;width:100%;margin:1.4em 0;font-size:15px}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:#eef2ff;font-weight:600}
+hr{border:none;border-top:1px solid var(--line);margin:2.4em 0}
+blockquote{margin:1.4em 0;padding:.6em 1.1em;border-left:3px solid #8b5cf6;
+  background:#f6f2ff;color:#4a4560}
+blockquote p:last-child{margin-bottom:0}
+li.task{list-style:none;margin-left:-1.15em}
+li.task input{accent-color:var(--accent);margin-right:.45em;transform:translateY(1px)}
+
+/* 每个篇章一种颜色 */
+[data-part="准备"]{--part:#f59e0b;--part-soft:#fff7ed}
+[data-part="基础"]{--part:#4f46e5;--part-soft:#eef2ff}
+[data-part="实战"]{--part:#ec4899;--part-soft:#fdf2f8}
+[data-part="进阶"]{--part:#06b6d4;--part-soft:#ecfeff}
+[data-part="收尾"]{--part:#8b5cf6;--part-soft:#f5f3ff}
+[data-part="附录"]{--part:#64748b;--part-soft:#f1f5f9}
+[data-part="拓展阅读"]{--part:#fb923c;--part-soft:#fff7ed}
+
+/* layout */
+.app{display:grid;grid-template-columns:286px minmax(0,1fr);min-height:100vh}
+.app.with-toc{grid-template-columns:286px minmax(0,1fr) 220px}
+.sidebar{position:sticky;top:0;height:100vh;overflow:auto;
+  background:linear-gradient(180deg,#f0edff 0%,#fff5fb 100%);
+  border-right:1px solid var(--line);padding:20px 16px 24px;z-index:30}
+.brand{display:flex;gap:10px;align-items:center;text-decoration:none;color:var(--ink);margin-bottom:18px}
+.brand-mark{width:38px;height:38px;border-radius:10px;background:var(--grad);color:#fff;
+  display:flex;align-items:center;justify-content:center;font:700 20px/1 var(--ui);flex:0 0 auto;
+  box-shadow:0 6px 16px rgba(109,93,252,.28)}
+.brand b{display:block;font:700 17px/1.3 var(--ui);color:#2b2255}
+.brand small{display:block;color:#6d6788;font:11px/1.5 var(--ui)}
+.side-progress{background:rgba(255,255,255,.86);border:1px solid #e6e0f7;border-radius:12px;
+  padding:12px 13px;margin-bottom:14px;box-shadow:0 5px 16px rgba(109,93,252,.06)}
+.side-progress-top{display:flex;justify-content:space-between;font:12px/1.5 var(--ui);color:var(--dim);margin-bottom:8px}
+.side-progress-top b{color:#4f46e5;font-weight:700}
+.side-bar{height:7px;background:#e7e2fb;border-radius:99px;overflow:hidden}
+.side-bar i{display:block;height:100%;width:0;background:var(--grad);transition:width .2s}
+.continue{margin-top:10px;width:100%;border:none;color:#fff;
+  background:linear-gradient(135deg,#6366f1,#a855f7 55%,#ec4899);
+  border-radius:8px;padding:8px 10px;font:12px/1.4 var(--ui);cursor:pointer;text-align:center;
+  box-shadow:0 5px 14px rgba(139,92,246,.24)}
+.continue:hover{filter:brightness(1.06)}
+.search-wrap{position:relative;margin-bottom:14px}
+#searchInput{width:100%;padding:9px 12px;border:1px solid #e6e0f7;border-radius:9px;
+  background:rgba(255,255,255,.92);color:var(--ink);font:13px/1.4 var(--ui);outline:none}
+#searchInput:focus{border-color:#8b5cf6;box-shadow:0 0 0 3px rgba(139,92,246,.16)}
+.search-results{position:absolute;left:0;right:0;top:calc(100% + 6px);background:#fff;border:1px solid var(--line);
+  border-radius:10px;box-shadow:0 14px 34px rgba(80,70,160,.16);max-height:60vh;overflow:auto;z-index:50;padding:6px}
+.search-results[hidden]{display:none}
+.search-hit{display:block;padding:8px 10px;border-radius:7px;text-decoration:none;color:var(--ink)}
+.search-hit:hover{background:linear-gradient(90deg,#eef2ff,#fdf2f8)}
+.search-hit .hit-title{display:block;font:13px/1.5 var(--ui);font-weight:600}
+.search-hit .hit-meta{display:block;color:var(--dim);font:11px/1.5 var(--ui)}
+.search-empty{padding:10px;color:var(--dim);font:12px/1.5 var(--ui)}
+.nav-group{margin:12px 0 6px}
+.nav-group-title{font:11px/1.5 var(--ui);color:#7b74a0;letter-spacing:.12em;padding:0 8px;margin-bottom:4px}
+.nav-item{display:flex;align-items:flex-start;gap:8px;padding:7px 9px;border-radius:8px;text-decoration:none;
+  color:#3d3758;font:13px/1.5 var(--ui);margin:1px 0}
+.nav-item:hover{background:#fff;color:var(--part,var(--accent))}
+.nav-item.active{background:var(--part,var(--accent));color:#fff;font-weight:600;
+  box-shadow:0 5px 14px rgba(80,70,160,.16)}
+.nav-no{font:11px/1.7 var(--mono);color:#7b74a0;min-width:22px;padding-top:1px}
+.nav-item.active .nav-no{color:rgba(255,255,255,.82)}
+.nav-title{flex:1;min-width:0}
+.nav-badge{font:10px/1.6 var(--ui);color:#b45309;background:#fef3c7;border-radius:99px;padding:0 6px;margin-top:1px}
+.nav-item.active .nav-badge{background:rgba(255,255,255,.22);color:#fff}
+.side-links{display:flex;flex-wrap:wrap;gap:6px;margin-top:18px;padding-top:14px;border-top:1px solid #e6e0f7}
+.side-links a{font:11px/1.4 var(--ui);color:#6d6788;text-decoration:none;border:1px solid #e6e0f7;
+  border-radius:99px;padding:4px 8px;background:rgba(255,255,255,.8)}
+.side-links a:hover{color:#db2777;border-color:#f9a8d4}
+.main{min-width:0}
+.topbar{position:sticky;top:0;z-index:25;height:56px;display:flex;align-items:center;gap:14px;
+  padding:0 26px;background:rgba(248,247,255,.88);border-bottom:1px solid var(--line);
+  backdrop-filter:blur(12px);font:13px/1.4 var(--ui)}
+.menu-btn{display:none;border:1px solid #e6e0f7;background:#fff;border-radius:8px;padding:5px 9px;font-size:16px;cursor:pointer;color:#4f46e5}
+.crumbs{display:flex;align-items:center;gap:7px;color:var(--dim);min-width:0}
+.crumbs a{color:#7b74a0;text-decoration:none}
+.crumbs b{color:#2b2255;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crumbs span{color:#c4bfdc}
+.top-actions{margin-left:auto;display:flex;align-items:center;gap:14px}
+.read-toggle{display:flex;align-items:center;gap:6px;color:var(--dim);cursor:pointer;white-space:nowrap}
+.read-toggle input{accent-color:var(--accent);width:15px;height:15px}
+.top-next{color:var(--accent);text-decoration:none;white-space:nowrap}
+.top-progress{color:var(--dim);white-space:nowrap}
+.side-overlay{display:none}
+
+/* article */
+.article{max-width:840px;margin:24px auto 0;padding:34px 38px 90px;
+  background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:18px;
+  box-shadow:0 12px 40px rgba(80,70,160,.07)}
+.article[data-part] .kicker{color:var(--part,var(--dim));font-weight:600}
+.kicker{font:13px/1.6 var(--ui);letter-spacing:.08em;margin-bottom:6px}
+.article h1{font-size:32px;line-height:1.45;margin:.2em 0 .25em;font-weight:700;color:#231b4d}
+.lede{color:var(--dim);font:15px/1.8 var(--ui);margin:0 0 18px;max-width:680px}
+h1 .badge{font-size:12px;vertical-align:6px}
+.article-body h2{font-size:22px;margin:2.2em 0 .7em;padding-bottom:.45em;border-bottom:1px solid var(--line);color:#2b2255}
+.article-body h2::after{content:"";display:block;width:52px;height:3px;margin-top:8px;border-radius:2px;
+  background:linear-gradient(90deg,#4f46e5,#ec4899,#fb923c)}
+.article-body h3{font-size:18px;margin:1.8em 0 .5em;color:#3a315f}
+.article-body h4{font-size:16px;margin:1.5em 0 .4em;color:#3a315f}
+.article-body p{margin:0 0 1.15em}
+.article-body a{text-decoration-thickness:1px;text-underline-offset:2px}
+.cues{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 24px;font:13px/1.5 var(--ui)}
+.cues a{display:inline-block;padding:5px 12px;border:1px solid #e6e0f7;
+  border-radius:99px;text-decoration:none;color:#3d3758;background:#fff}
+.cues a:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.tocbox{display:none;background:linear-gradient(135deg,#f4f1ff,#fff7fb);border:1px solid var(--line);border-radius:8px;
+  padding:10px 16px;margin:0 0 26px;font:14px/1.7 var(--ui)}
+.tocbox summary{cursor:pointer;color:#6d6788;font-weight:600;letter-spacing:.03em}
+.tocbox ul{margin:.4em 0 .2em;padding-left:1.2em}
+.tocbox li{margin:.1em 0}
+.tocbox a{text-decoration:none;color:#4d4b63}
+.tocbox a:hover{color:var(--accent)}
+.pager{display:flex;justify-content:space-between;gap:16px;margin-top:60px;
+  padding-top:22px;border-top:1px solid var(--line);font:14px/1.6 var(--ui)}
+.pager a{text-decoration:none;color:var(--accent);font-weight:600}
+.src{margin-top:34px;color:var(--dim);font:12px/1.7 var(--ui)}
+.badge{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;
+  background:#eef2ff;color:#4f46e5;font:10px/1.6 var(--ui);vertical-align:2px}
+.badge.adv{background:#fdf2f8;color:#be185d}
+.toc-rail{width:220px;padding:34px 18px 40px 0;position:relative}
+.toc-rail-in{position:sticky;top:78px;max-height:calc(100vh - 100px);overflow:auto;
+  border-left:1px solid var(--line);padding-left:16px}
+.toc-rail-title{font:11px/1.5 var(--ui);letter-spacing:.12em;color:var(--dim);margin-bottom:8px}
+.toc-list{list-style:none;margin:0;padding:0;font:12px/1.55 var(--ui)}
+.toc-list li{margin:2px 0}
+.toc-list a{display:block;color:var(--dim);text-decoration:none;padding:3px 0 3px 8px;
+  border-left:2px solid transparent;margin-left:-10px}
+.toc-list a:hover,.toc-list a.active{color:#7c3aed;border-left-color:#8b5cf6}
+.toc-h3 a{padding-left:20px}
+
+/* landing */
+.landing{max-width:1040px;margin:0 auto;padding:34px 28px 90px}
+.hero{background:
+  radial-gradient(circle at 8% 18%, #e0e7ff 0, transparent 42%),
+  radial-gradient(circle at 88% 8%, #ffe4f1 0, transparent 40%),
+  radial-gradient(circle at 82% 92%, #ffedd5 0, transparent 42%),
+  linear-gradient(135deg,#f5f3ff 0%,#fff7fb 52%,#fff9f2 100%);
+  border:1px solid #e2dcfb;border-radius:18px;padding:38px 40px;margin-bottom:20px;
+  box-shadow:0 14px 40px rgba(109,93,252,.08)}
+.hero-kicker{font:12px/1.5 var(--ui);letter-spacing:.14em;color:var(--dim);margin-bottom:6px}
+.hero h1{font-size:46px;line-height:1.2;margin:.1em 0 .15em;letter-spacing:.01em;
+  background:linear-gradient(120deg,#4f46e5,#9333ea 42%,#db2777 72%,#ea580c);
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.hero-sub{color:var(--ink);font:16px/1.7 var(--ui);margin:0 0 6px}
+.hero-desc{max-width:680px;color:var(--dim);font:14px/1.8 var(--ui);margin:0}
+.hero-actions{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 24px}
+.btn{display:inline-block;padding:10px 18px;border:1px solid var(--line);border-radius:99px;
+  background:#fff;color:var(--ink);text-decoration:none;font:14px/1.2 var(--ui);cursor:pointer}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.primary{background:linear-gradient(135deg,#6366f1,#a855f7 55%,#ec4899);
+  border-color:transparent;color:#fff;box-shadow:0 6px 18px rgba(139,92,246,.24)}
+.btn.primary:hover{filter:brightness(1.06);color:#fff}
+.hero-stats{display:flex;flex-wrap:wrap;gap:22px;border-top:1px solid var(--line);
+  padding-top:18px;font:12px/1.5 var(--ui);color:var(--dim)}
+.hero-stats b{font-size:18px;margin-right:4px}
+.hero-stats span:nth-child(1) b{color:#4f46e5}
+.hero-stats span:nth-child(2) b{color:#8b5cf6}
+.hero-stats span:nth-child(3) b{color:#ec4899}
+.hero-stats span:nth-child(4) b{color:#fb923c}
+.panel{position:relative;overflow:hidden;background:linear-gradient(180deg,#fff,#faf8ff);
+  border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:22px;
+  box-shadow:0 8px 24px rgba(80,70,160,.05)}
+.panel::before{content:"";position:absolute;top:0;left:0;right:0;height:4px;background:var(--grad)}
+.panel-head,.course-map-head{display:flex;justify-content:space-between;align-items:baseline;gap:14px}
+.panel h2,.how h2,.course-map h2{font:600 19px/1.4 var(--ui);margin:0 0 12px;border:none;padding:0;color:#2b2255}
+.panel-head span,.course-map-head span{font:12px/1.5 var(--ui);color:var(--dim)}
+.pbar{height:8px;background:#ece8fb;border-radius:99px;overflow:hidden;margin:6px 0 10px}
+.pbar i{display:block;height:100%;width:0;background:var(--grad);transition:width .2s}
+.panel-foot{display:flex;justify-content:space-between;gap:14px;align-items:center}
+.panel-note{color:var(--dim);font:12px/1.7 var(--ui);margin:0}
+.linkbtn{border:none;background:none;color:var(--dim);text-decoration:underline;
+  cursor:pointer;font:12px/1.5 var(--ui);padding:0}
+.linkbtn:hover{color:var(--accent)}
+.how{margin:30px 0 8px}
+.how-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.how-card{border:1px solid var(--line);border-radius:12px;padding:16px 16px 14px}
+.how-card:nth-child(1){background:#eef2ff;border-color:#c7d2fe;border-top:3px solid #4f46e5}
+.how-card:nth-child(2){background:#fdf2f8;border-color:#fbcfe8;border-top:3px solid #ec4899}
+.how-card:nth-child(3){background:#fff7ed;border-color:#fed7aa;border-top:3px solid #fb923c}
+.how-no{display:inline-flex;width:22px;height:22px;border-radius:50%;background:#fff;
+  color:var(--accent);align-items:center;justify-content:center;font:700 11px/1 var(--ui);margin-bottom:8px}
+.how-card:nth-child(1) .how-no{color:#4f46e5}
+.how-card:nth-child(2) .how-no{color:#be185d}
+.how-card:nth-child(3) .how-no{color:#c2410c}
+.how-card h3{font:600 15px/1.4 var(--ui);margin:0 0 6px;color:#2b2255}
+.how-card p{font:12.5px/1.7 var(--ui);color:#5d5776;margin:0}
+.course-map{margin-top:34px}
+.map-part{margin-top:26px}
+.map-part-head{display:flex;justify-content:space-between;align-items:baseline;gap:14px;
+  border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:12px}
+.map-part-head h3{font:600 16px/1.4 var(--ui);margin:0 0 2px;color:var(--part,var(--ink))}
+.map-part-head span{font:11px/1.5 var(--ui);color:var(--dim)}
+.map-count{font:11px/1.5 var(--ui);color:var(--part,var(--dim));white-space:nowrap}
+.card-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.course-card{background:linear-gradient(135deg,var(--part-soft,var(--accent-soft)),#fff 72%);
+  border:1px solid var(--line);border-top:3px solid var(--part,var(--accent));
+  border-radius:12px;padding:14px 15px 12px;display:flex;flex-direction:column;min-height:132px}
+.course-card:hover{border-color:var(--part,var(--accent));box-shadow:0 10px 26px rgba(80,70,160,.12)}
+.course-card.done{background:#f4f1ff}
+.course-card.done .card-title{color:#9a97aa;text-decoration:line-through}
+.card-top{display:flex;align-items:flex-start;gap:8px}
+.card-no{font:700 11px/1.8 var(--mono);color:#fff;background:var(--part,var(--accent));
+  border-radius:5px;min-width:27px;text-align:center;padding:0 4px;margin-top:1px}
+.card-title{font:600 15px/1.5 var(--ui);color:#2b2255;text-decoration:none;flex:1}
+.card-title:hover{color:var(--part,var(--accent))}
+.card-brief{font:12.5px/1.65 var(--ui);color:#5d5776;margin:6px 0 10px;flex:1}
+.card-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:auto;
+  font:11px/1.5 var(--ui);color:#6d6788}
+.card-week{white-space:nowrap}
+.card-check{display:flex;align-items:center;gap:4px;cursor:pointer;white-space:nowrap}
+.card-check input{accent-color:var(--part,var(--accent));width:13px;height:13px}
+.card-code{padding:2px 7px;border:1px solid #e6e0f7;border-radius:99px;text-decoration:none;
+  color:#5a5478;background:rgba(255,255,255,.8);font:11px/1.4 var(--ui)}
+.card-code:hover{border-color:var(--part,var(--accent));color:var(--part,var(--accent))}
+
+@media (max-width:1280px){
+  .app.with-toc{grid-template-columns:286px minmax(0,1fr)}
+  .toc-rail{display:none}
+  .tocbox{display:block}
+}
+@media (max-width:980px){
+  .app,.app.with-toc{grid-template-columns:1fr}
+  .sidebar{position:fixed;left:-300px;top:0;width:286px;transition:left .25s ease;height:100vh}
+  body.nav-open .sidebar{left:0}
+  .side-overlay{position:fixed;inset:0;background:rgba(0,0,0,.28);z-index:29}
+  body.nav-open .side-overlay{display:block}
+  .menu-btn{display:block}
+  .topbar{padding:0 14px}
+  .article{padding:26px 18px 78px;margin:18px 14px 0;border-radius:16px}
+  .landing{padding:26px 18px 78px}
+  .how-grid{grid-template-columns:1fr}
+  .card-grid{grid-template-columns:1fr}
+  .hero{padding:28px 24px}
+  .hero h1{font-size:36px}
+  .crumbs .hide-mobile{display:none}
+  .top-next{display:none}
+  .read-toggle span{display:none}
+}
+@media (max-width:640px){
+  body{font-size:16px;line-height:1.85}
+  .article{margin:12px 10px 0;padding:22px 16px 72px;border-radius:14px}
+  .article h1{font-size:25px}
+  .article-body h2{font-size:19px;margin:1.7em 0 .6em}
+  .article-body h3{font-size:17px}
+  .hero{padding:24px 18px;border-radius:14px}
+  .hero h1{font-size:31px}
+  .hero-sub{font-size:14px}
+  .hero-desc{font-size:13px}
+  .hero-stats{gap:14px}
+  .cues{gap:8px;margin-bottom:22px}
+  .cues a{padding:9px 14px;font-size:12px}
+  table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch;font-size:14px}
+  th,td{padding:7px 9px}
+  pre{font-size:12px;padding:11px 12px}
+  code{font-size:.9em}
+  .pager{flex-direction:column;gap:12px;margin-top:44px}
+  .pager a{display:block;padding:6px 0}
+  .panel,.hero{padding-left:16px;padding-right:16px}
+  .course-card{min-height:0}
+}
+
+/* ================================================================
+   Google-style modern minimalist theme
+   白色表面 / 浅灰底 / 蓝色主色 / 轻阴影层级 / 无衬线字体
+   ================================================================ */
+:root{
+  --ink:#202124;--dim:#5f6368;--line:#dadce0;--paper:#f8f9fa;
+  --side:#fff;--accent:#1a73e8;--accent-soft:#e8f0fe;
+  --code:#f1f3f4;--soft:#f8f9fa;--warn:#b06000;
+  --grad:linear-gradient(90deg,#1a73e8,#4285f4);
+  --shadow-1:0 1px 2px rgba(60,64,67,.10),0 1px 3px rgba(60,64,67,.08);
+  --shadow-2:0 1px 3px rgba(60,64,67,.12),0 4px 8px rgba(60,64,67,.08);
+  --shadow-3:0 4px 12px rgba(60,64,67,.12),0 8px 24px rgba(60,64,67,.08);
+  --ui:-apple-system,BlinkMacSystemFont,"Google Sans","Segoe UI",Roboto,"PingFang SC","Noto Sans SC",sans-serif;
+  --serif:var(--ui);
+}
+body{
+  background:var(--paper);color:var(--ink);
+  font:19.2px/1.8 var(--ui);-webkit-font-smoothing:antialiased;
+}
+a{color:var(--accent)}
+a:hover{color:#174ea6}
+::selection{background:#d2e3fc;color:#174ea6}
+th{background:#f8f9fa;color:#202124}
+blockquote{border-left:3px solid #1a73e8;background:#f8fbff;color:#3c4043}
+code{background:#f1f3f4}
+pre{background:#f8f9fa;border:1px solid #dadce0;border-radius:8px}
+table{font-size:18px}
+.article-body li{font-size:19.2px;line-height:1.8}
+.article-body blockquote{font-size:19.2px;line-height:1.8}
+
+/* 篇章颜色只作为小面积强调 */
+[data-part="准备"]{--part:#f9ab00;--part-soft:#fef7e0}
+[data-part="基础"]{--part:#1a73e8;--part-soft:#e8f0fe}
+[data-part="实战"]{--part:#d93025;--part-soft:#fce8e6}
+[data-part="进阶"]{--part:#7b1fa2;--part-soft:#f3e8fd}
+[data-part="收尾"]{--part:#1967d2;--part-soft:#e8f0fe}
+[data-part="附录"]{--part:#5f6368;--part-soft:#f1f3f4}
+[data-part="拓展阅读"]{--part:#e8710a;--part-soft:#fef3e2}
+
+.sidebar{background:#fff;border-right:1px solid #dadce0;box-shadow:1px 0 4px rgba(60,64,67,.04)}
+.brand-mark{background:#1a73e8;border-radius:8px;box-shadow:none;font-weight:600}
+.brand b{font:600 16px/1.3 var(--ui);color:#202124}
+.brand small{color:#5f6368}
+.side-progress{background:#f8f9fa;border:1px solid #e8eaed;border-radius:12px;box-shadow:none}
+.side-progress-top b{color:#1a73e8}
+.side-bar{height:6px;background:#e8eaed}
+.side-bar i{background:#1a73e8;border-radius:99px}
+.continue{background:#1a73e8;border-radius:8px;box-shadow:none;font-weight:500}
+.continue:hover{background:#1765cc;filter:none}
+#searchInput{background:#f1f3f4;border:1px solid transparent;border-radius:8px}
+#searchInput:focus{background:#fff;border-color:#1a73e8;box-shadow:0 0 0 3px rgba(26,115,232,.15)}
+.search-results{border-color:#dadce0;border-radius:8px;box-shadow:var(--shadow-2)}
+.search-hit{border-radius:6px}
+.search-hit:hover{background:#f1f3f4}
+.nav-group-title{color:#5f6368;font-weight:500;display:flex;align-items:center;gap:7px}
+.nav-group-title::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--part,#1a73e8);display:inline-block;flex:0 0 auto}
+.nav-item{color:#3c4043;border-radius:999px;padding:7px 10px;margin:2px 0;transition:background .15s,color .15s}
+.nav-item:hover{background:#f1f3f4;color:#202124}
+.nav-item.active{background:#e8f0fe;color:#1a73e8;box-shadow:none;font-weight:600}
+.nav-item.active .nav-no{color:#1a73e8}
+.nav-no{color:#80868b}
+.nav-badge{background:#fef7e0;color:#b06000}
+.nav-item.active .nav-badge{background:#fff;color:#1a73e8}
+.side-links a{background:#fff;border-color:#dadce0;color:#5f6368}
+.side-links a:hover{color:#1a73e8;border-color:#1a73e8;background:#f8fbff}
+
+.topbar{background:rgba(255,255,255,.96);border-bottom:1px solid #dadce0;
+  box-shadow:0 1px 2px rgba(60,64,67,.06);height:64px}
+.menu-btn{background:#fff;border-color:#dadce0;color:#5f6368}
+.crumbs a{color:#5f6368}
+.crumbs b{color:#202124;font-weight:500}
+.crumbs span{color:#9aa0a6}
+
+.article{background:#fff;border:1px solid #e8eaed;border-radius:16px;
+  box-shadow:var(--shadow-2);margin:28px auto 0;padding:44px 52px 88px}
+.article[data-part] .kicker{color:var(--part,var(--dim));font-weight:600}
+.kicker{color:#5f6368;letter-spacing:.04em}
+.article h1{font:700 34px/1.35 var(--ui);color:#202124;letter-spacing:-.01em}
+.lede{color:#5f6368;font:19.2px/1.7 var(--ui)}
+.article-body p{font:19.2px/1.8 var(--ui);color:#3c4043}
+.article-body h2{font:600 22px/1.4 var(--ui);color:#202124;
+  border-bottom:1px solid #e8eaed;padding-bottom:.4em}
+.article-body h2::after{background:#1a73e8;width:36px;height:3px;border-radius:2px}
+.article-body h3{font:600 18px/1.4 var(--ui);color:#202124}
+.article-body h4{font:600 16px/1.4 var(--ui);color:#202124}
+.article-body a{color:#1a73e8}
+.cues a{background:#fff;border-color:#dadce0;color:#3c4043}
+.cues a:hover{background:#e8f0fe;border-color:#1a73e8;color:#1a73e8}
+.tocbox{background:#f8f9fa;border-color:#e8eaed;border-radius:8px}
+.tocbox summary{color:#5f6368}
+.tocbox a{color:#3c4043}
+.tocbox a:hover{color:#1a73e8}
+.pager a{color:#1a73e8;font-weight:500}
+.badge{background:#e8f0fe;color:#1a73e8}
+.badge.adv{background:#fce8e6;color:#c5221f}
+.toc-rail-in{border-left:1px solid #e8eaed}
+.toc-rail-title{color:#5f6368;font-weight:500}
+.toc-list a{color:#5f6368;border-left:3px solid transparent;padding:4px 0 4px 10px;margin-left:-12px}
+.toc-list a:hover,.toc-list a.active{color:#1a73e8;border-left-color:#1a73e8;background:transparent}
+
+.hero{background:linear-gradient(135deg,#e8f0fe 0%,#fff 55%,#fef7e0 100%);
+  border:1px solid #e8eaed;border-radius:16px;box-shadow:var(--shadow-1);padding:40px}
+.hero-kicker{color:#5f6368;font-weight:500}
+.hero h1{background:none;color:#202124;-webkit-text-fill-color:#202124;
+  font:700 44px/1.2 var(--ui);letter-spacing:-.02em}
+.hero-sub{color:#3c4043;font:16px/1.7 var(--ui)}
+.hero-desc{color:#5f6368;font:14px/1.8 var(--ui)}
+.btn{border-radius:8px;background:#fff;border:1px solid #dadce0;color:#1a73e8;font-weight:500}
+.btn:hover{background:#f8fbff;border-color:#d2e3fc;color:#174ea6}
+.btn.primary{background:#1a73e8;border-color:#1a73e8;color:#fff;
+  box-shadow:0 1px 2px rgba(60,64,67,.2)}
+.btn.primary:hover{background:#1765cc;filter:none}
+.hero-stats{border-top:1px solid #e8eaed;color:#5f6368}
+.hero-stats b{color:#202124}
+.hero-stats span:nth-child(1) b{color:#1a73e8}
+.hero-stats span:nth-child(2) b{color:#d93025}
+.hero-stats span:nth-child(3) b{color:#f9ab00}
+.hero-stats span:nth-child(4) b{color:#7b1fa2}
+.panel{background:#fff;border:1px solid #e8eaed;border-radius:16px;
+  box-shadow:var(--shadow-1);padding:20px 22px}
+.panel::before{display:none}
+.panel h2,.how h2,.course-map h2{font:600 18px/1.4 var(--ui);color:#202124}
+.pbar{height:8px;background:#e8eaed}
+.pbar i{background:#1a73e8}
+.linkbtn{color:#1a73e8}
+.how-card{background:#fff;border:1px solid #e8eaed;border-radius:12px;
+  box-shadow:var(--shadow-1);padding:18px}
+.how-card:nth-child(1),.how-card:nth-child(2),.how-card:nth-child(3){
+  background:#fff;border-color:#e8eaed;border-top:1px solid #e8eaed}
+.how-no{background:#e8f0fe;color:#1a73e8}
+.how-card:nth-child(1) .how-no{background:#e8f0fe;color:#1a73e8}
+.how-card:nth-child(2) .how-no{background:#fce8e6;color:#c5221f}
+.how-card:nth-child(3) .how-no{background:#fef7e0;color:#b06000}
+.how-card h3{font:600 15px/1.4 var(--ui);color:#202124}
+.how-card p{color:#5f6368}
+.course-card{background:#fff;border:1px solid #e8eaed;border-top:1px solid #e8eaed;
+  border-radius:12px;box-shadow:0 1px 2px rgba(60,64,67,.06);
+  padding:16px;transition:box-shadow .15s,transform .15s}
+.course-card:hover{box-shadow:var(--shadow-2);border-color:#dadce0;transform:translateY(-1px)}
+.course-card.done{background:#f8f9fa}
+.card-no{background:var(--part-soft,#e8f0fe);color:var(--part,#1a73e8);
+  font-weight:600;border-radius:6px}
+.card-title{color:#202124;font:600 15px/1.5 var(--ui)}
+.card-title:hover{color:#1a73e8}
+.card-brief{color:#5f6368}
+.card-foot{color:#5f6368}
+.card-code{background:#f8f9fa;border-color:#e8eaed;color:#5f6368}
+.card-code:hover{color:#1a73e8;border-color:#d2e3fc;background:#f8fbff}
+.map-part-head h3{color:#202124;font:600 16px/1.4 var(--ui);
+  display:flex;align-items:center;gap:8px}
+.map-part-head h3::before{content:"";width:8px;height:8px;border-radius:50%;
+  background:var(--part,#1a73e8);display:inline-block}
+.map-count{color:#5f6368}
+.side-overlay{background:rgba(32,33,36,.32)}
+
+@media (max-width:980px){
+  .article{margin:16px 12px 0;padding:28px 20px 76px;border-radius:14px}
+  .sidebar{box-shadow:var(--shadow-3)}
+}
+@media (max-width:640px){
+  .article{margin:10px 8px 0;padding:22px 16px 70px;border-radius:12px}
+  .hero{padding:28px 22px}
+  .hero h1{font-size:32px}
+}
+
+/* ================================================================
+   Typography scale: 全部 UI / 标题 / 卡片文字再上调一个层级
+   ================================================================ */
+.brand b{font-size:18px}
+.brand small{font-size:13px}
+.side-progress-top{font-size:14px}
+.side-progress-top b{font-size:15px}
+.continue{font-size:14px}
+#searchInput{font-size:17px}
+.nav-group-title{font-size:13px}
+.nav-item{font-size:17px}
+.nav-no{font-size:13px}
+.nav-badge{font-size:12px}
+.side-links a{font-size:13px}
+.topbar{font-size:15px}
+
+.hero-kicker{font-size:14px}
+.hero-sub{font-size:20px}
+.hero-desc{font-size:18px}
+.btn{font-size:16px}
+.hero-stats{font-size:14px}
+.hero-stats b{font-size:22px}
+
+.panel h2,.how h2,.course-map h2{font-size:22px}
+.panel-head span,.course-map-head span{font-size:15px}
+.panel-note{font-size:14px}
+.linkbtn{font-size:14px}
+.how-no{font-size:13px}
+.how-card h3{font-size:19px}
+.how-card p{font-size:16px}
+
+.map-part-head h3{font-size:20px}
+.map-part-head span{font-size:14px}
+.map-count{font-size:14px}
+.card-title{font-size:19px}
+.card-no{font-size:13px}
+.card-brief{font-size:16px}
+.card-foot{font-size:13px}
+.card-code{font-size:13px}
+
+.kicker{font-size:15px}
+.article h1{font-size:42px}
+.lede{font-size:22px}
+.article-body h2{font-size:29px}
+.article-body h3{font-size:23px}
+.article-body h4{font-size:22px}
+.article-body p{font-size:22px}
+.article-body li{font-size:22px}
+.cues{font-size:16px}
+.tocbox{font-size:18px}
+.pager{font-size:18px}
+.src{font-size:14px}
+.badge{font-size:12px}
+.toc-rail-title{font-size:13px}
+.toc-list{font-size:16px}
+pre code{font-size:15px}
+table{font-size:21px}
+
+@media (max-width:980px){
+  .article h1{font-size:38px}
+  .article-body h2{font-size:27px}
+}
+@media (max-width:640px){
+  .article h1{font-size:34px}
+  .article-body h2{font-size:25px}
+  .article-body h3{font-size:21px}
+  .hero h1{font-size:38px}
+  .hero-sub{font-size:18px}
+  .hero-desc{font-size:16px}
+}
+</style>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$','$']], displayMath: [['$$','$$']] },
+  options: { skipHtmlTags: ['script','noscript','style','textarea','pre','code'] }
+};
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-clike.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-python.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-bash.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-json.min.js"></script>
+</head><body data-id="06" class="page-chapter">
+<div class="app with-toc"><aside class="sidebar">
+  <a class="brand" href="index.html">
+    <span class="brand-mark">H</span>
+    <span><b>Happy-LLM</b><small>从零开始构建大模型</small></span>
+  </a>
+  <div class="side-progress">
+    <div class="side-progress-top"><span>学习进度</span><b id="sideCount">0 / 12</b></div>
+    <div class="side-bar"><i id="sideFill"></i></div>
+    <button class="continue" id="continueBtn">继续上次 →</button>
+  </div>
+  <div class="search-wrap">
+    <input id="searchInput" type="search" placeholder="搜索章节 / 小节…" autocomplete="off">
+    <div id="searchResults" class="search-results" hidden></div>
+  </div>
+  <div class="nav-group" data-part="准备"><div class="nav-group-title">准备</div><a class="nav-item" href="c00.html" data-id="00" data-part="准备"><span class="nav-no">00</span><span class="nav-title">学习与环境准备</span></a><a class="nav-item" href="c01.html" data-id="01" data-part="准备"><span class="nav-no">01</span><span class="nav-title">前言：为什么写这本书</span></a></div><div class="nav-group" data-part="基础"><div class="nav-group-title">基础</div><a class="nav-item" href="c02.html" data-id="02" data-part="基础"><span class="nav-no">02</span><span class="nav-title">NLP 基础概念</span></a><a class="nav-item" href="c03.html" data-id="03" data-part="基础"><span class="nav-no">03</span><span class="nav-title">Transformer 架构</span></a><a class="nav-item" href="c04.html" data-id="04" data-part="基础"><span class="nav-no">04</span><span class="nav-title">预训练语言模型</span></a><a class="nav-item" href="c05.html" data-id="05" data-part="基础"><span class="nav-no">05</span><span class="nav-title">大语言模型</span></a></div><div class="nav-group" data-part="实战"><div class="nav-group-title">实战</div><a class="nav-item active" href="c06.html" data-id="06" data-part="实战"><span class="nav-no">06</span><span class="nav-title">动手搭建大模型（LLaMA2）</span></a><a class="nav-item" href="c07.html" data-id="07" data-part="实战"><span class="nav-no">07</span><span class="nav-title">大模型训练流程实践</span></a><a class="nav-item" href="c08.html" data-id="08" data-part="实战"><span class="nav-no">08</span><span class="nav-title">第六章实践说明</span></a><a class="nav-item" href="c09.html" data-id="09" data-part="实战"><span class="nav-no">09</span><span class="nav-title">偏好对齐专题（选读）</span><span class="nav-badge">选读</span></a><a class="nav-item" href="c10.html" data-id="10" data-part="实战"><span class="nav-no">10</span><span class="nav-title">大模型应用：评测、RAG、Agent</span></a></div><div class="nav-group" data-part="进阶"><div class="nav-group-title">进阶</div><a class="nav-item" href="c11.html" data-id="11" data-part="进阶"><span class="nav-no">11</span><span class="nav-title">大模型强化学习（Agentic RL）</span><span class="nav-badge">进阶</span></a></div><div class="nav-group" data-part="收尾"><div class="nav-group-title">收尾</div><a class="nav-item" href="c12.html" data-id="12" data-part="收尾"><span class="nav-no">12</span><span class="nav-title">毕业项目与课程复盘</span></a></div><div class="nav-group" data-part="附录"><div class="nav-group-title">附录</div><a class="nav-item" href="c13.html" data-id="13" data-part="附录"><span class="nav-no">13</span><span class="nav-title">12 周学习计划</span></a><a class="nav-item" href="c14.html" data-id="14" data-part="附录"><span class="nav-no">14</span><span class="nav-title">分章自测清单</span></a></div><div class="nav-group" data-part="拓展阅读"><div class="nav-group-title">拓展阅读</div><a class="nav-item" href="cx1.html" data-id="x1" data-part="拓展阅读"><span class="nav-no">x1</span><span class="nav-title">为什么微调 0.6B 的小模型</span></a><a class="nav-item" href="cx2.html" data-id="x2" data-part="拓展阅读"><span class="nav-no">x2</span><span class="nav-title">Transformer 整体模块设计解读</span></a><a class="nav-item" href="cx3.html" data-id="x3" data-part="拓展阅读"><span class="nav-no">x3</span><span class="nav-title">文本数据处理详解</span></a><a class="nav-item" href="cx4.html" data-id="x4" data-part="拓展阅读"><span class="nav-no">x4</span><span class="nav-title">Qwen3-VL：超小中文多模态模型的拼接微调</span></a><a class="nav-item" href="cx5.html" data-id="x5" data-part="拓展阅读"><span class="nav-no">x5</span><span class="nav-title">S1：Thinking Budget with vLLM</span></a><a class="nav-item" href="cx6.html" data-id="x6" data-part="拓展阅读"><span class="nav-no">x6</span><span class="nav-title">CDDRS：细粒度语义增强的 RAG 检索</span></a><a class="nav-item" href="cx7.html" data-id="x7" data-part="拓展阅读"><span class="nav-no">x7</span><span class="nav-title">大模型生成 Token 的方式</span></a></div>
+  <div class="side-links">
+    <a href="c13.html">12 周计划</a>
+    <a href="c14.html">自测</a>
+    <a href="c12.html">毕业项目</a>
+    <a href="index.html">课程首页</a>
+  </div>
+</aside><div class="side-overlay" id="sideOverlay"></div><div class="main"><header class="topbar">
+  <button class="menu-btn" id="menuBtn" aria-label="打开目录">☰</button>
+  <div class="crumbs">
+    <a href="index.html">课程</a><span>/</span>
+    <span class="hide-mobile">实战</span><span class="hide-mobile">/</span>
+    <b>动手搭建大模型（LLaMA2）</b>
+  </div>
+  <div class="top-actions">
+    <label class="read-toggle" title="标记本章已读"><input type="checkbox" id="markdone"><span>本章已读</span></label>
+    <a class="top-next" href="c07.html">下一讲 →</a>
+  </div>
+</header><main class="article" data-part="实战">
+  <div class="article-head">
+    <div class="kicker">实战 · 第 5–6 周</div>
+    <h1>动手搭建大模型（LLaMA2）</h1>
+    <p class="lede">从 RMSNorm、RoPE、Attention 到完整 LLaMA2，训练 Tokenizer 并预训练 215M 小模型。</p>
+    <div class="cues"><a href="http://localhost:8899/lab/tree/docs/chapter5/code" target="_blank">▶ 第 5 章代码目录</a><a href="http://localhost:8899/lab/tree/docs/chapter5/code/model_sample.py" target="_blank">▶ 模型定义</a><a href="http://localhost:8899/lab/tree/docs/chapter5/code/train_tokenizer.py" target="_blank">▶ Tokenizer 训练</a></div>
+  </div>
+  <details class="tocbox"><summary>本章目录</summary><div class="toc">
+<ul>
+<li><a href="#51-llama2">5.1 动手实现一个 LLaMA2 大模型</a><ul>
+<li><a href="#511">5.1.1 定义超参数</a></li>
+<li><a href="#512-rmsnorm">5.1.2 构建 RMSNorm</a></li>
+<li><a href="#513-llama2-attention">5.1.3 构建 LLaMA2 Attention</a></li>
+<li><a href="#514-llama2-mlp">5.1.4 构建 LLaMA2 MLP模块</a></li>
+<li><a href="#515-llama2-decoder-layer">5.1.5 LLaMA2 Decoder Layer</a></li>
+<li><a href="#516-llama2">5.1.6 构建 LLaMA2 模型</a></li>
+</ul>
+</li>
+<li><a href="#52-tokenizer">5.2 训练 Tokenizer</a><ul>
+<li><a href="#521-word-based-tokenizer">5.2.1 Word-based Tokenizer</a></li>
+<li><a href="#522-character-based-tokenizer">5.2.2 Character-based Tokenizer</a></li>
+<li><a href="#523-subword-tokenizer">5.2.3 Subword Tokenizer</a></li>
+<li><a href="#524-tokenizer">5.2.4 训练一个 Tokenizer</a></li>
+</ul>
+</li>
+<li><a href="#53-llm">5.3 预训练一个小型LLM</a><ul>
+<li><a href="#531">5.3.1 数据下载</a></li>
+<li><a href="#532-tokenizer">5.3.2 训练 Tokenizer</a></li>
+<li><a href="#533-dataset">5.3.3 Dataset</a></li>
+<li><a href="#534">5.3.4 预训练</a></li>
+<li><a href="#535-sft">5.3.5 SFT 训练</a></li>
+<li><a href="#536">5.3.6 使用模型生成文本</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</details>
+  <div class="article-body"><h2 id="51-llama2">5.1 动手实现一个 LLaMA2 大模型</h2>
+<p>Meta（原Facebook）于2023年2月发布第一款基于Transformer结构的大型语言模型LLaMA，并于同年7月发布同系列模型LLaMA2。我们在第四章已经学习和了解了LLM，以及如何训练LLM等内容。本小节我们就来学习如何动手实现一个LLaMA2模型。</p>
+<p>LLaMA2 模型结构如下图5.1所示：</p>
+<div align='center'>
+    <img src="assets/docs__images__5-images__LLama2.png" alt="alt text" width="100%">
+    <p>图 5.1 LLaMA2结构</p>
+</div>
+
+<h3 id="511">5.1.1 定义超参数</h3>
+<p>首先我们需要定义一些超参数，这些超参数包括模型的大小、层数、头数、词嵌入维度、隐藏层维度等等。这些超参数可以根据实际情况进行调整。</p>
+<p>这里我们自定义一个<code>ModelConfig</code>类，来存储和记录我们的超参数，这里我们继承了<code>PretrainedConfig</code>类，这是<code>transformers</code>库中的参数类，我们可以通过继承这个类来方便的使用<code>transformers</code>库中的一些功能，也方便在后续导出Hugging Face模型。</p>
+<pre><code class="language-python">from transformers import PretrainedConfig
+
+class ModelConfig(PretrainedConfig):
+    model_type = &quot;Tiny-K&quot;
+    def __init__(
+            self,
+            dim: int = 768, # 模型维度
+            n_layers: int = 12, # Transformer的层数
+            n_heads: int = 16, # 注意力机制的头数
+            n_kv_heads: int = 8, # 键值头的数量
+            vocab_size: int = 6144, # 词汇表大小
+            hidden_dim: int = None, # 隐藏层维度
+            multiple_of: int = 64, 
+            norm_eps: float = 1e-5, # 归一化层的eps
+            max_seq_len: int = 512, # 最大序列长度
+            dropout: float = 0.0, # dropout概率
+            flash_attn: bool = True, # 是否使用Flash Attention
+            **kwargs,
+    ):
+        self.dim = dim
+        self.n_layers = n_layers
+        self.n_heads = n_heads
+        self.n_kv_heads = n_kv_heads
+        self.vocab_size = vocab_size
+        self.hidden_dim = hidden_dim
+        self.multiple_of = multiple_of
+        self.norm_eps = norm_eps
+        self.max_seq_len = max_seq_len
+        self.dropout = dropout
+        self.flash_attn = flash_attn
+        super().__init__(**kwargs)
+</code></pre>
+<blockquote>
+<p>在以下代码中出现 <code>args</code> 时，即默认为以上 <code>ModelConfig</code> 参数配置。</p>
+</blockquote>
+<p>我们来看一下其中的一些超参数的含义，比如<code>dim</code>是模型维度，<code>n_layers</code>是Transformer的层数，<code>n_heads</code>是注意力机制的头数，<code>vocab_size</code>是词汇表大小，<code>max_seq_len</code>是输入的最大序列长度等等。上面的代码中也对每一个参数做了详细的注释，在后面的代码中我们会根据这些超参数来构建我们的模型。</p>
+<h3 id="512-rmsnorm">5.1.2 构建 RMSNorm</h3>
+<p><code>RMSNorm</code>可以用如下的数学公式表示：</p>
+<p>$$
+\text{RMSNorm}(x) = \frac{x}{\sqrt{\frac{1}{n}\sum_{i=1}^{n}x_i^2 + \epsilon}} \cdot \gamma
+$$</p>
+<p>其中：
+- $x_i$ 是输入向量的第 $i$ 个元素
+- $\gamma$ 是可学习的缩放参数（对应代码中的 <code>self.weight</code>）
+- $n$ 是输入向量的维度数量
+- $\epsilon$ 是一个小常数，用于数值稳定性（以避免除以零的情况）</p>
+<p>这种归一化有助于通过确保权重的规模不会变得过大或过小来稳定学习过程，这在具有许多层的深度学习模型中特别有用。</p>
+<p>我们可以通过如下代码实现<code>RMSNorm</code>：</p>
+<pre><code class="language-python">class RMSNorm(nn.Module):
+    def __init__(self, dim: int, eps: float):
+        super().__init__()
+        # eps是为了防止除以0的情况
+        self.eps = eps
+        # weight是一个可学习的参数，全部初始化为1
+        self.weight = nn.Parameter(torch.ones(dim))
+
+    def _norm(self, x):
+        # 计算RMSNorm的核心部分
+        # x.pow(2).mean(-1, keepdim=True)计算了输入x的平方的均值
+        # torch.rsqrt是平方根的倒数，这样就得到了RMSNorm的分母部分，再加上eps防止分母为0
+        # 最后乘以x，得到RMSNorm的结果
+        return x * torch.rsqrt(x.pow(2).mean(-1, keepdim=True) + self.eps)
+
+    def forward(self, x):
+        # forward函数是模型的前向传播
+        # 首先将输入x转为float类型，然后进行RMSNorm，最后再转回原来的数据类型
+        # 最后乘以weight，这是RMSNorm的一个可学习的缩放因子
+        output = self._norm(x.float()).type_as(x)
+        return output * self.weight
+</code></pre>
+<p>并且，我们可以用下面的代码来对<code>RMSNorm</code>模块进行测试，可以看到代码最终输出的形状为<code>torch.Size([1, 50, 768])</code>，与我们输入的形状一致，说明模块的实现是正确的，归一化并不会改变输入的形状。</p>
+<pre><code class="language-python">norm = RMSNorm(args.dim, args.norm_eps)
+x = torch.randn(1, 50, args.dim)
+output = norm(x)
+print(output.shape)
+
+out:
+torch.Size([1, 50, 768])
+</code></pre>
+<h3 id="513-llama2-attention">5.1.3 构建 LLaMA2 Attention</h3>
+<p>在 LLaMA2 模型中，虽然只有 LLaMA2-70B模型使用了分组查询注意力机制（Grouped-Query Attention，GQA），但我们依然选择使用 GQA 来构建我们的 LLaMA Attention 模块，它可以提高模型的效率，并节省一些显存占用。</p>
+<div align='center'>
+    <img src="assets/docs__images__5-images__llama2-attention.png" alt="alt text" width="50%">
+    <p>图 5.2 LLaMA2 Attention 结构</p>
+</div>
+
+<h4 id="5131-repeat_kv">5.1.3.1 repeat_kv</h4>
+<p>在 LLaMA2 模型中，我们需要将键和值的维度扩展到和查询的维度一样，这样才能进行注意力计算。我们可以通过如下代码实现<code>repeat_kv</code>：</p>
+<pre><code class="language-python">def repeat_kv(x: torch.Tensor, n_rep: int) -&gt; torch.Tensor:
+    # 获取输入张量的形状：批量大小、序列长度、键/值对头的数量、每个头的维度大小
+    bs, slen, n_kv_heads, head_dim = x.shape
+
+    # 如果重复次数为1，则不需要重复，直接返回原始张量
+    if n_rep == 1:
+        return x
+
+    # 对张量进行扩展和重塑操作以重复键值对
+    return (
+        x[:, :, :, None, :]  # 在第四个维度（头的维度前）添加一个新的维度
+        .expand(bs, slen, n_kv_heads, n_rep, head_dim)  # 将新添加的维度扩展到n_rep大小，实现重复的效果
+        .reshape(bs, slen, n_kv_heads * n_rep, head_dim)  # 重新塑形，合并键/值对头的数量和重复次数的维度
+    )
+</code></pre>
+<p>在上述代码中：</p>
+<ul>
+<li>
+<p>首先，获取输入张量的形状：首先，代码通过 x.shape 获取输入张量的形状，包括批量大小（bs）、序列长度（slen）、键/值对头的数量（n_kv_heads）以及每个头的维度大小（head_dim）。</p>
+</li>
+<li>
+<p>然后，检查重复次数：接着，代码检查重复次数 n_rep 是否为1。如果是1，则说明不需要对键和值进行重复，直接返回原始张量 x。</p>
+</li>
+<li>
+<p>最后，扩展和重塑张量：</p>
+</li>
+<li>在第三个维度（即键/值对头的维度）之后添加一个新的维度，形成 <code>x[:, :, :, None, :]</code>。</li>
+<li>使用 <code>expand</code> 方法将新添加的维度扩展到 <code>n_rep</code> 大小，实现键/值对的重复效果。</li>
+<li>最后，通过 reshape 方法重新塑形，将扩展后的维度合并回键/值对头的数量中，即 <code>x.reshape(bs, slen, n_kv_heads * n_rep, head_dim)</code>，这样最终的张量形状就达到了与查询维度一致的效果。</li>
+</ul>
+<h4 id="5132">5.1.3.2 旋转嵌入</h4>
+<p>接着我们来实现旋转嵌入，旋转嵌入是 LLaMA2 模型中的一个重要组件，它可以为注意力机制提供更强的上下文信息，从而提高模型的性能。</p>
+<p>首先，我们要构造获得旋转嵌入的实部和虚部的函数：</p>
+<pre><code class="language-python"># 注意：此处的dim应为 dim//n_head，因为我们是对每个head进行旋转嵌入
+def precompute_freqs_cis(dim: int, end: int, theta: float = 10000.0):
+    # torch.arange(0, dim, 2)[: (dim // 2)].float()生成了一个从0开始，步长为2的序列，长度为dim的一半
+    # 然后每个元素除以dim，再取theta的倒数，得到频率
+    freqs = 1.0 / (theta ** (torch.arange(0, dim, 2)[: (dim // 2)].float() / dim))
+    # 生成一个从0到end的序列，长度为end
+    t = torch.arange(end, device=freqs.device)
+    # 计算外积，得到一个二维矩阵，每一行是t的元素乘以freqs的元素
+    freqs = torch.outer(t, freqs).float()
+    # 计算频率的余弦值，得到实部
+    freqs_cos = torch.cos(freqs)
+    # 计算频率的正弦值，得到虚部
+    freqs_sin = torch.sin(freqs)
+    return freqs_cos, freqs_sin
+</code></pre>
+<ul>
+<li>计算频率序列：</li>
+<li><code>torch.arange(0, dim, 2)[: (dim // 2)].float()</code> 生成了一个从0开始，步长为2的序列，其长度为<code>dim</code>的一半。</li>
+<li>每个元素除以<code>dim</code>后取<code>theta</code>的倒数，得到一个频率序列 <code>freqs</code>。这一步是为了生成适合旋转嵌入的频率。</li>
+<li>生成时间序列：</li>
+<li><code>t = torch.arange(end, device=freqs.device)</code> 生成一个从<code>0</code>到<code>end</code>的序列，长度为<code>end</code>。<code>end</code>通常是序列的最大长度。</li>
+<li>计算频率的外积</li>
+<li><code>freqs = torch.outer(t, freqs).float()</code> 计算时间序列 <code>t</code> 和频率序列 <code>freqs</code> 的外积，得到一个二维矩阵 <code>freqs</code>。每一行是时间序列 <code>t</code> 的元素乘以频率序列 <code>freqs</code> 的元素。</li>
+<li>计算实部和虚部</li>
+<li><code>freqs_cos = torch.cos(freqs)</code> 计算频率矩阵 <code>freqs</code> 的余弦值，得到旋转嵌入的实部。</li>
+<li><code>freqs_sin = torch.sin(freqs)</code> 计算频率矩阵 <code>freqs</code> 的正弦值，得到旋转嵌入的虚部。</li>
+</ul>
+<p>最终，该函数返回两个矩阵 <code>freqs_cos</code> 和 <code>freqs_sin</code>，分别表示旋转嵌入的实部和虚部，用于后续的计算。</p>
+<p>接着，我们来构造调整张量形状的<code>reshape_for_broadcast</code>函数，这个函数的主要目的是调整 <code>freqs_cis</code> 的形状，使其在进行广播操作时与 <code>x</code> 的维度对齐，从而能够进行正确的张量运算。</p>
+<pre><code class="language-python">def reshape_for_broadcast(freqs_cis: torch.Tensor, x: torch.Tensor):
+    # 获取x的维度数
+    ndim = x.ndim
+
+    # 断言，确保1在x的维度范围内
+    assert 0 &lt;= 1 &lt; ndim
+
+    # 断言，确保freqs_cis的形状与x的第二维和最后一维相同
+    assert freqs_cis.shape == (x.shape[1], x.shape[-1])
+
+    # 构造一个新的形状，除了第二维和最后一维，其他维度都为1，这样做是为了能够将freqs_cis与x进行广播操作
+    shape = [d if i == 1 or i == ndim - 1 else 1 for i, d in enumerate(x.shape)]
+
+    # 将freqs_cis调整为新的形状，并返回
+    return freqs_cis.view(shape)
+</code></pre>
+<p>最后，我们可以通过如下代码实现旋转嵌入：</p>
+<pre><code class="language-python">def apply_rotary_emb(
+    xq: torch.Tensor,
+    xk: torch.Tensor,
+    freqs_cos: torch.Tensor,
+    freqs_sin: torch.Tensor
+) -&gt; Tuple[torch.Tensor, torch.Tensor]:
+
+    # 将查询和键张量转换为浮点数，并重塑形状以分离实部和虚部
+    xq_r, xq_i = xq.float().reshape(xq.shape[:-1] + (-1, 2)).unbind(-1)
+    xk_r, xk_i = xk.float().reshape(xk.shape[:-1] + (-1, 2)).unbind(-1)
+
+    # 重新塑形频率张量以进行广播
+    freqs_cos = reshape_for_broadcast(freqs_cos, xq_r)
+    freqs_sin = reshape_for_broadcast(freqs_sin, xq_r)
+
+    # 应用旋转，分别计算旋转后的实部和虚部
+    xq_out_r = xq_r * freqs_cos - xq_i * freqs_sin
+    xq_out_i = xq_r * freqs_sin + xq_i * freqs_cos
+    xk_out_r = xk_r * freqs_cos - xk_i * freqs_sin
+    xk_out_i = xk_r * freqs_sin + xk_i * freqs_cos
+
+    # 将最后两个维度合并，并还原为原始张量的形状
+    xq_out = torch.stack([xq_out_r, xq_out_i], dim=-1).flatten(3)
+    xk_out = torch.stack([xk_out_r, xk_out_i], dim=-1).flatten(3)
+
+    return xq_out.type_as(xq), xk_out.type_as(xk)
+</code></pre>
+<p>这里我们给出可以测试<code>apply_rotary_emb</code>函数的代码，大家也可以尝试在代码中添加断点，来查看每一步的计算结果。</p>
+<pre><code class="language-python">xq = torch.randn(1, 50, 6, 48) # bs, seq_len, dim//n_head, n_head_dim
+xk = torch.randn(1, 50, 6, 48) # bs, seq_len, dim//n_head, n_head_dim
+
+# 使用 precompute_freqs_cis 函数获取 sin和cos
+cos, sin = precompute_freqs_cis(288//6, 50)
+print(cos.shape, sin.shape)
+xq_out, xk_out = apply_rotary_emb(xq, xk, cos, sin)
+
+xq_out.shape, xk_out.shape
+</code></pre>
+<p>OUT:</p>
+<pre><code>torch.Size([50, 24]) torch.Size([50, 24])
+
+(torch.Size([1, 50, 6, 48]), torch.Size([1, 50, 6, 48]))
+</code></pre>
+<h4 id="5133-llama2-attention">5.1.3.3 组装 LLaMA2 Attention</h4>
+<p>在上面我们已经完成了旋转嵌入的实现，接下来我们就可以构建 LLaMA2 Attention 模块了。</p>
+<pre><code class="language-python">class Attention(nn.Module):
+    def __init__(self, args: ModelConfig):
+        super().__init__()
+        # 根据是否指定n_kv_heads，确定用于键（key）和值（value）的头的数量。
+        self.n_kv_heads = args.n_heads if args.n_kv_heads is None else args.n_kv_heads
+        # 确保总头数可以被键值头数整除。
+        assert args.n_heads % self.n_kv_heads == 0
+
+        # 模型并行处理大小，默认为1。
+        model_parallel_size = 1
+        # 本地计算头数，等于总头数除以模型并行处理大小。
+        self.n_local_heads = args.n_heads // model_parallel_size
+        # 本地键值头数，等于键值头数除以模型并行处理大小。
+        self.n_local_kv_heads = self.n_kv_heads // model_parallel_size
+        # 重复次数，用于扩展键和值的尺寸。
+        self.n_rep = self.n_local_heads // self.n_local_kv_heads
+        # 每个头的维度，等于模型维度除以头的总数。
+        self.head_dim = args.dim // args.n_heads
+
+        # 定义权重矩阵。
+        self.wq = nn.Linear(args.dim, args.n_heads * self.head_dim, bias=False)
+        self.wk = nn.Linear(args.dim, self.n_kv_heads * self.head_dim, bias=False)
+        self.wv = nn.Linear(args.dim, self.n_kv_heads * self.head_dim, bias=False)
+        # 输出权重矩阵。
+        self.wo = nn.Linear(args.n_heads * self.head_dim, args.dim, bias=False)
+
+        # 定义dropout。
+        self.attn_dropout = nn.Dropout(args.dropout)
+        self.resid_dropout = nn.Dropout(args.dropout)
+        # 保存dropout概率。
+        self.dropout = args.dropout
+
+        # 检查是否使用Flash Attention（需要PyTorch &gt;= 2.0）。
+        self.flash = hasattr(torch.nn.functional, 'scaled_dot_product_attention')
+        if not self.flash:
+            # 若不支持Flash Attention，则使用手动实现的注意力机制，并设置mask。
+            print(&quot;WARNING: using slow attention. Flash Attention requires PyTorch &gt;= 2.0&quot;)
+            # 创建一个上三角矩阵，用于遮蔽未来信息。
+            mask = torch.full((1, 1, args.max_seq_len, args.max_seq_len), float(&quot;-inf&quot;))
+            mask = torch.triu(mask, diagonal=1)
+            # 注册为模型的缓冲区
+            self.register_buffer(&quot;mask&quot;, mask)
+
+    def forward(self, x: torch.Tensor, freqs_cos: torch.Tensor, freqs_sin: torch.Tensor):
+        # 获取批次大小和序列长度，[batch_size, seq_len, dim]
+        bsz, seqlen, _ = x.shape
+
+        # 计算查询（Q）、键（K）、值（V）。
+        xq, xk, xv = self.wq(x), self.wk(x), self.wv(x)
+        # 调整形状以适应头的维度。
+        xq = xq.view(bsz, seqlen, self.n_local_heads, self.head_dim)
+        xk = xk.view(bsz, seqlen, self.n_local_kv_heads, self.head_dim)
+        xv = xv.view(bsz, seqlen, self.n_local_kv_heads, self.head_dim)
+
+        # 应用旋转位置嵌入（RoPE）。
+        xq, xk = apply_rotary_emb(xq, xk, freqs_cos, freqs_sin)
+
+        # 对键和值进行扩展以适应重复次数。
+        xk = repeat_kv(xk, self.n_rep)
+        xv = repeat_kv(xv, self.n_rep)
+
+        # 将头作为批次维度处理。
+        xq = xq.transpose(1, 2)
+        xk = xk.transpose(1, 2)
+        xv = xv.transpose(1, 2)
+
+        # 根据是否支持Flash Attention，选择实现方式。
+        if self.flash:
+            # 使用Flash Attention。
+            output = torch.nn.functional.scaled_dot_product_attention(xq, xk, xv, attn_mask=None, dropout_p=self.dropout if self.training else 0.0, is_causal=True)
+        else:
+            # 使用手动实现的注意力机制。
+            scores = torch.matmul(xq, xk.transpose(2, 3)) / math.sqrt(self.head_dim)
+            assert hasattr(self, 'mask')
+            scores = scores + self.mask[:, :, :seqlen, :seqlen]
+            scores = F.softmax(scores.float(), dim=-1).type_as(xq)
+            scores = self.attn_dropout(scores)
+            output = torch.matmul(scores, xv)
+
+        # 恢复时间维度并合并头。
+        output = output.transpose(1, 2).contiguous().view(bsz, seqlen, -1)
+
+        # 最终投影回残差流。
+        output = self.wo(output)
+        output = self.resid_dropout(output)
+        return output
+</code></pre>
+<p>同样大家可以使用下面的代码来对注意力模块进行测试，可以看到代码最终输出的形状为<code>torch.Size([1, 50, 768])</code>，与我们输入的形状一致，说明模块的实现是正确的。</p>
+<pre><code class="language-python"># 创建Attention实例
+attention_model = Attention(args)
+
+# 模拟输入数据
+batch_size = 1
+seq_len = 50  # 假设实际使用的序列长度为50
+dim = args.dim
+x = torch.rand(batch_size, seq_len, dim)  # 随机生成输入张量
+# freqs_cos = torch.rand(seq_len, dim // 2)  # 模拟cos频率，用于RoPE
+# freqs_sin = torch.rand(seq_len, dim // 2)  # 模拟sin频率，用于RoPE
+
+freqs_cos, freqs_sin = precompute_freqs_cis(dim//args.n_heads, seq_len)
+
+# 运行Attention模型
+output = attention_model(x, freqs_cos, freqs_sin)
+
+# attention出来之后的形状 依然是[batch_size, seq_len, dim]
+print(&quot;Output shape:&quot;, output.shape)
+</code></pre>
+<p>OUT:</p>
+<pre><code>Output shape: torch.Size([1, 50, 768])
+</code></pre>
+<h3 id="514-llama2-mlp">5.1.4 构建 LLaMA2 MLP模块</h3>
+<p>相对于前面我们实现的LLaMA2 Attention模块，LLaMA2 MLP模块的实现要简单一些。我们可以通过如下代码实现<code>MLP</code>：</p>
+<pre><code class="language-python">class MLP(nn.Module):
+    def __init__(self, dim: int, hidden_dim: int, multiple_of: int, dropout: float):
+        super().__init__()
+        # 如果没有指定隐藏层的维度，我们将其设置为输入维度的4倍
+        # 然后将其减少到2/3，最后确保它是multiple_of的倍数
+        if hidden_dim is None:
+            hidden_dim = 4 * dim
+            hidden_dim = int(2 * hidden_dim / 3)
+            hidden_dim = multiple_of * ((hidden_dim + multiple_of - 1) // multiple_of)
+        # 定义第一层线性变换，从输入维度到隐藏维度
+        self.w1 = nn.Linear(dim, hidden_dim, bias=False)
+        # 定义第二层线性变换，从隐藏维度到输入维度
+        self.w2 = nn.Linear(hidden_dim, dim, bias=False)
+        # 定义第三层线性变换，从输入维度到隐藏维度
+        self.w3 = nn.Linear(dim, hidden_dim, bias=False)
+        # 定义dropout层，用于防止过拟合
+        self.dropout = nn.Dropout(dropout)
+
+    def forward(self, x):
+        # 前向传播函数
+        # 首先，输入x通过第一层线性变换和SILU激活函数
+        # 然后，结果乘以输入x通过第三层线性变换的结果
+        # 最后，通过第二层线性变换和dropout层
+        return self.dropout(self.w2(F.silu(self.w1(x)) * self.w3(x)))
+</code></pre>
+<p>我们着重观察一下<code>forward</code>函数的实现，首先，输入 <code>x</code> 通过第一层线性变换 <code>self.w1</code> 和 <code>SILU</code> 激活函数，然后，结果乘以输入 <code>x</code> 通过第三层线性变换 <code>self.w3</code> 的结果，最后，通过第二层线性变换 <code>self.w2</code> 和 <code>dropout</code> 层，得到最终输出。</p>
+<p>同样大家可以使用下面的代码来对<code>LLaMAMLP</code>模块进行测试，可以看到代码最终输出的形状为<code>torch.Size([1, 50, 768])</code>，与我们输入的形状一致，说明模块的实现是正确的。</p>
+<pre><code class="language-python"># 创建MLP实例
+mlp = MLP(args.dim, args.hidden_dim, args.multiple_of, args.dropout)
+# 随机生成数据
+x = torch.randn(1, 50, args.dim)
+# 运行MLP模型
+output = mlp(x)
+print(output.shape)
+</code></pre>
+<p>OUT:</p>
+<pre><code>torch.Size([1, 50, 768])
+</code></pre>
+<h3 id="515-llama2-decoder-layer">5.1.5 LLaMA2 Decoder Layer</h3>
+<p>到这里，我们已经实现了<code>LLaMA2</code>模型的<code>Attention</code>模块和<code>MLP</code>模块，接下来我们就可以构建<code>LLaMA2</code>的<code>Decoder Layer</code>了。</p>
+<pre><code class="language-python">class DecoderLayer(nn.Module):
+    def __init__(self, layer_id: int, args: ModelConfig):
+        super().__init__()
+        # 定义多头注意力的头数
+        self.n_heads = args.n_heads
+        # 定义输入维度
+        self.dim = args.dim
+        # 定义每个头的维度，等于输入维度除以头数
+        self.head_dim = args.dim // args.n_heads
+        # 定义LLaMA2Attention对象，用于进行多头注意力计算
+        self.attention = Attention(args)
+        # 定义LLaMAMLP对象，用于进行前馈神经网络计算
+        self.feed_forward = MLP(
+            dim=args.dim,
+            hidden_dim=args.hidden_dim,
+            multiple_of=args.multiple_of,
+            dropout=args.dropout,
+        )
+        # 定义层的ID
+        self.layer_id = layer_id
+        # 定义注意力计算的归一化层
+        self.attention_norm = RMSNorm(args.dim, eps=args.norm_eps)
+        # 定义前馈神经网络计算的归一化层
+        self.ffn_norm = RMSNorm(args.dim, eps=args.norm_eps)
+
+    def forward(self, x, freqs_cos, freqs_sin):
+        # 前向传播函数
+        # 首先，输入x经过注意力归一化层，然后进行注意力计算，结果与输入x相加得到h
+        # 然后，h经过前馈神经网络归一化层，然后进行前馈神经网络计算，结果与h相加得到输出
+        h = x + self.attention.forward(self.attention_norm(x), freqs_cos, freqs_sin)
+        out = h + self.feed_forward.forward(self.ffn_norm(h))
+        return out
+</code></pre>
+<p><code>DecoderLayer</code>就是把我们上面完成的<code>Attention</code>模块和<code>MLP</code>模块组合在一起，实现了一个完整的<code>Transformer</code>模块。</p>
+<p>同样大家可以使用下面的代码来对<code>DecoderLayer</code>模块进行测试，可以看到代码最终输出的形状为<code>torch.Size([1, 50, 768])</code>，与我们输入的形状一致，说明模块的实现是正确的。</p>
+<pre><code class="language-python"># 创建LLaMADecoderLayer实例
+decoderlayer = DecoderLayer(0, args)
+
+# 模拟输入数据
+dim = args.dim
+seq_len = 50
+
+x = torch.randn(1, seq_len, dim) # [bs, seq_len, dim]
+
+freqs_cos, freqs_sin = precompute_freqs_cis(dim//args.n_heads, seq_len)
+
+out = decoderlayer(x, freqs_cos, freqs_sin)
+
+print(out.shape) # 形状和输入的x一样 [batch_size, seq_len, dim]
+</code></pre>
+<p>OUT:</p>
+<pre><code>torch.Size([1, 50, 768])
+</code></pre>
+<h3 id="516-llama2">5.1.6 构建 LLaMA2 模型</h3>
+<p>好了，我们已经完了上述所有的模块的实现，接下来就是激动人心的时刻，我们可以构建<code>LLaMA2</code>模型了。，<code>LLaMA2</code>模型就是将<code>DecoderLayer</code>模块堆叠起来，构成一个完整的<code>Transformer</code>模型。</p>
+<pre><code class="language-python">from transformers import PreTrainedModel
+from transformers.modeling_outputs import CausalLMOutputWithPast
+from typing import Optional
+import math
+
+class Transformer(PreTrainedModel):
+    config_class = ModelConfig  # 配置类
+    last_loss: Optional[torch.Tensor] # 记录最后一次计算的损失
+
+    def __init__(self, args: ModelConfig = None):
+        super().__init__(args)
+        # 初始化模型参数
+        self.args = args
+        # 词汇表大小
+        self.vocab_size = args.vocab_size
+        # 层数
+        self.n_layers = args.n_layers
+
+        # 词嵌入层
+        self.tok_embeddings = nn.Embedding(args.vocab_size, args.dim)
+        # Dropout层
+        self.dropout = nn.Dropout(args.dropout)
+        # Decoder层
+        self.layers = torch.nn.ModuleList()
+        for layer_id in range(args.n_layers):
+            self.layers.append(DecoderLayer(layer_id, args))
+        # 归一化层
+        self.norm = RMSNorm(args.dim, eps=args.norm_eps)
+        # 输出层
+        self.output = nn.Linear(args.dim, args.vocab_size, bias=False)
+
+        # 将词嵌入层的权重与输出层的权重共享
+        self.tok_embeddings.weight = self.output.weight 
+
+        # 预计算相对位置嵌入的频率
+        freqs_cos, freqs_sin = precompute_freqs_cis(self.args.dim // self.args.n_heads, self.args.max_seq_len)
+        self.register_buffer(&quot;freqs_cos&quot;, freqs_cos, persistent=False)
+        self.register_buffer(&quot;freqs_sin&quot;, freqs_sin, persistent=False)
+
+        # 初始化所有权重
+        self.apply(self._init_weights)
+        # 对残差投影进行特殊的缩放初始化
+        for pn, p in self.named_parameters():
+            if pn.endswith('w3.weight') or pn.endswith('wo.weight'):
+                torch.nn.init.normal_(p, mean=0.0, std=0.02/math.sqrt(2 * args.n_layers))
+
+        # 初始化最后一次前向传播的损失属性
+        self.last_loss = None
+        self.OUT = CausalLMOutputWithPast()  # 输出容器
+        self._no_split_modules = [name for name, _ in self.named_modules()]  # 不分割的模块列表
+
+    def _init_weights(self, module):
+        # 初始化权重的函数
+        if isinstance(module, nn.Linear):
+            torch.nn.init.normal_(module.weight, mean=0.0, std=0.02)
+            if module.bias is not None:
+                torch.nn.init.zeros_(module.bias)
+        elif isinstance(module, nn.Embedding):
+            torch.nn.init.normal_(module.weight, mean=0.0, std=0.02)
+
+    def forward(self, tokens: torch.Tensor, targets: Optional[torch.Tensor] = None, **kwargs) -&gt; torch.Tensor:
+        &quot;&quot;&quot;
+        - tokens: Optional[torch.Tensor], 输入 token 张量。
+        - targets: Optional[torch.Tensor], 目标 token 张量。
+        - kv_cache: bool, 是否使用键值缓存。
+        - kwargs: 其他关键字参数。
+
+        - self.OUT: CausalLMOutputWithPast, 包含 logits 和损失。
+        &quot;&quot;&quot;
+
+        if 'input_ids' in kwargs:
+            tokens = kwargs['input_ids']
+        if 'labels' in kwargs:
+            targets = kwargs['labels']
+
+        # 前向传播函数
+        _bsz, seqlen = tokens.shape
+        # 通过词嵌入层和Dropout层
+        h = self.tok_embeddings(tokens)
+        h = self.dropout(h)
+        # 获取相对位置嵌入的频率
+        freqs_cos = self.freqs_cos[:seqlen]
+        freqs_sin = self.freqs_sin[:seqlen]
+
+        # 通过Decoder层
+        for layer in self.layers:
+            h = layer(h, freqs_cos, freqs_sin)
+        # 通过归一化层
+        h = self.norm(h)
+
+        if targets is not None:
+            # 如果给定了目标，计算损失
+            logits = self.output(h)
+            self.last_loss = F.cross_entropy(logits.view(-1, logits.size(-1)), targets.view(-1), ignore_index=0, reduction='none')
+        else:
+            # 推理时的小优化：只对最后一个位置的输出进行前向传播
+            logits = self.output(h[:, [-1], :]) 
+            self.last_loss = None
+
+        # 设置输出
+        self.OUT.__setitem__('logits', logits)
+        self.OUT.__setitem__('last_loss', self.last_loss)
+        return self.OUT
+
+
+    @torch.inference_mode()
+    def generate(self, idx, stop_id=None, max_new_tokens=256, temperature=1.0, top_k=None):
+        &quot;&quot;&quot;
+        给定输入序列 idx（形状为 (bz,seq_len) 的长整型张量），通过多次生成新 token 来完成序列。
+        在 model.eval() 模式下运行。效率较低的采样版本，没有使用键k/v cache。
+        &quot;&quot;&quot;
+        index = idx.shape[1]
+        for _ in range(max_new_tokens):
+            # 如果序列上下文过长，截断它到最大长度
+            idx_cond = idx if idx.size(1) &lt;= self.args.max_seq_len else idx[:, -self.args.max_seq_len:]
+
+            # 前向传播获取序列中最后一个位置的 logits
+            logits = self(idx_cond).logits
+            logits = logits[:, -1, :] # 只保留最后一个时间步的输出
+
+            if temperature == 0.0:
+                # 选择最有可能的索引
+                _, idx_next = torch.topk(logits, k=1, dim=-1)
+            else:
+                # 缩放 logits 并应用 softmax
+                logits = logits / temperature
+                if top_k is not None:
+                    v, _ = torch.topk(logits, min(top_k, logits.size(-1)))
+                    logits[logits &lt; v[:, [-1]]] = -float('Inf')
+                probs = F.softmax(logits, dim=-1)
+                idx_next = torch.multinomial(probs, num_samples=1)
+
+
+            if idx_next == stop_id:
+                break
+
+            # 将采样的索引添加到序列中并继续
+            idx = torch.cat((idx, idx_next), dim=1)
+
+        return idx[:, index:] # 只返回生成的token
+</code></pre>
+<p>同样大家可以使用下面的代码来对<code>Transformer</code>模块进行测试，可以看到代码最终输出的形状为<code>torch.Size([1, 1, 6144])</code>，与我们输入的形状一致，说明模块的实现是正确的。</p>
+<pre><code class="language-python"># LLaMA2Model.forward 接受两个参数，tokens和targets，其中tokens是输入的张量, 应为int类型
+x = torch.randint(0, 6144, (1, 50)) # [bs, seq_len]
+# 实例化LLaMA2Model
+model = Transformer(args=args)
+# 计算model的全部参数
+num_params = sum(p.numel() for p in model.parameters())
+print('Number of parameters:', num_params)
+
+out = model(x)
+print(out.logits.shape) # [batch_size, 1, vocab_size]
+</code></pre>
+<p>OUT:</p>
+<pre><code>Number of parameters: 82594560
+torch.Size([1, 1, 6144])
+</code></pre>
+<h2 id="52-tokenizer">5.2 训练 Tokenizer</h2>
+<p>在自然语言处理 (NLP) 中，Tokenizer 是一种将文本分解为较小单位（称为 token）的工具。这些 token 可以是词、子词、字符，甚至是特定的符号。Tokenization 是 NLP 中的第一步，直接影响后续处理和分析的效果。不同类型的 tokenizer 适用于不同的应用场景，以下是几种常见的 tokenizer 及其特点。</p>
+<h3 id="521-word-based-tokenizer">5.2.1 Word-based Tokenizer</h3>
+<p><strong>Word-based Tokenizer</strong> 是最简单和直观的一种分词方法。它将文本按空格和标点符号分割成单词。这种方法的优点在于其简单和直接，易于实现，且与人类对语言的直觉相符。然而，它也存在一些明显的缺点，如无法处理未登录词（OOV，out-of-vocabulary）和罕见词，对复合词（如“New York”）或缩略词（如“don't”）的处理也不够精细。此外，Word-based Tokenizer 在处理不同语言时也会遇到挑战，因为一些语言（如中文、日文）没有显式的单词分隔符。</p>
+<p>示例：</p>
+<pre><code>Input: &quot;Hello, world! There is Datawhale.&quot;
+Output: [&quot;Hello&quot;, &quot;,&quot;, &quot;world&quot;, &quot;!&quot;, &quot;There&quot;, &quot;is&quot;, &quot;Datawhale&quot;, &quot;.&quot;]
+</code></pre>
+<p>在这个例子中，输入的句子被分割成一系列单词和标点符号，每个单词或标点符号都作为一个独立的 token。</p>
+<h3 id="522-character-based-tokenizer">5.2.2 Character-based Tokenizer</h3>
+<p><strong>Character-based Tokenizer</strong> 将文本中的每个字符视为一个独立的 token。这种方法能非常精细地处理文本，适用于处理拼写错误、未登录词或新词。由于每个字符都是一个独立的 token，因此这种方法可以捕捉到非常细微的语言特征。这对于一些特定的应用场景，如生成式任务或需要处理大量未登录词的任务，特别有用。但是，这种方法也会导致 token 序列变得非常长，增加了模型的计算复杂度和训练时间。此外，字符级的分割可能会丢失一些词级别的语义信息，使得模型难以理解上下文。</p>
+<p>示例：</p>
+<pre><code>Input: &quot;Hello&quot;
+Output: [&quot;H&quot;, &quot;e&quot;, &quot;l&quot;, &quot;l&quot;, &quot;o&quot;]
+</code></pre>
+<p>在这个例子中，单词“Hello”被分割成单个字符，每个字符作为一个独立的 token。这种方法能够处理任何语言和字符集，具有极大的灵活性。</p>
+<h3 id="523-subword-tokenizer">5.2.3 Subword Tokenizer</h3>
+<p><strong>Subword Tokenizer</strong> 介于词和字符之间，能够更好地平衡分词的细粒度和处理未登录词的能力。Subword Tokenizer 的关键思想是将文本分割成比单词更小的单位，但又比字符更大，这样既能处理未知词，又能保持一定的语义信息。常见的子词分词方法包括 BPE、WordPiece 和 Unigram。</p>
+<h4 id="1byte-pair-encoding-bpe">（1）Byte Pair Encoding (BPE)</h4>
+<p><strong>BPE</strong> 是一种基于统计方法，通过反复合并频率最高的字符或字符序列对来生成子词词典。这种方法的优点在于其简单和高效，能够有效地处理未知词和罕见词，同时保持较低的词典大小。BPE 的合并过程是自底向上的，逐步将频率最高的字符对合并成新的子词，直到达到预定的词典大小或不再有高频的字符对。</p>
+<p>示例：</p>
+<pre><code>Input: &quot;lower&quot;
+Output: [&quot;low&quot;, &quot;er&quot;]
+
+Input: &quot;newest&quot;
+Output: [&quot;new&quot;, &quot;est&quot;]
+</code></pre>
+<p>在这个例子中，单词“lower”被分割成子词“low”和“er”，而“newest”被分割成“new”和“est”。这种方法有效地处理了词干和词缀，保持了单词的基本语义结构。</p>
+<h4 id="2wordpiece">（2）WordPiece</h4>
+<p><strong>WordPiece</strong> 是另一种基于子词的分词方法，最初用于谷歌的 BERT 模型。与 BPE 类似，WordPiece 通过最大化子词序列的似然函数来生成词典，但在合并子词时更注重语言模型的优化。WordPiece 会优先选择能够最大化整体句子概率的子词，使得分词结果在语言模型中具有更高的概率。</p>
+<p>示例：</p>
+<pre><code>Input: &quot;unhappiness&quot;
+Output: [&quot;un&quot;, &quot;##happiness&quot;]
+</code></pre>
+<p>在这个例子中，单词“unhappiness”被分割成子词“un”和“##happiness”，其中“##”表示这是一个后缀子词。通过这种方式，WordPiece 能够更好地处理复合词和派生词，保留更多的语义信息。</p>
+<h4 id="3unigram">（3）Unigram</h4>
+<p><strong>Unigram</strong> 分词方法基于概率模型，通过选择具有最高概率的子词来分割文本。Unigram 词典是通过训练语言模型生成的，可以处理多种语言和不同类型的文本。Unigram 模型会为每个子词分配一个概率，然后根据这些概率进行最优分割。</p>
+<p>示例：</p>
+<pre><code>Input: &quot;unhappiness&quot;
+Output: [&quot;un&quot;, &quot;happiness&quot;]
+
+Input: &quot;newest&quot;
+Output: [&quot;new&quot;, &quot;est&quot;]
+</code></pre>
+<p>在这个例子中，单词“unhappiness”被分割成子词“un”和“happiness”，而“newest”被分割成“new”和“est”。这种方法通过概率模型有效地处理了子词分割，使得分割结果更符合语言使用习惯。</p>
+<p>每种 Tokenizer 方法都有其特定的应用场景和优缺点，选择适合的 Tokenizer 对于自然语言处理任务的成功至关重要。</p>
+<h3 id="524-tokenizer">5.2.4 训练一个 Tokenizer</h3>
+<p>这里我们选择使用 BPE 算法来训练一个 Subword Tokenizer。BPE 是一种简单而有效的分词方法，能够处理未登录词和罕见词，同时保持较小的词典大小。我们将使用 Hugging Face 的 <code>tokenizers</code> 库来训练一个 BPE Tokenizer。</p>
+<h4 id="step-1">Step 1: 安装和导入依赖库</h4>
+<p>首先，我们需要安装 <code>tokenizers</code> 库，除此之外还需要安装 <code>datasets</code> 和 <code>transformers</code> 库，用于加载训练数据和加载训练完成后的 Tokenizer。</p>
+<pre><code class="language-bash">pip install tokenizers datasets transformers
+</code></pre>
+<p>然后，导入所需的库。</p>
+<pre><code class="language-python">import random
+import json
+import os
+from transformers import AutoTokenizer, PreTrainedTokenizerFast
+from tokenizers import (
+    decoders,
+    models,
+    pre_tokenizers,
+    trainers,
+    Tokenizer,
+)
+from tokenizers.normalizers import NFKC
+from typing import Generator
+</code></pre>
+<h4 id="step-2">Step 2: 加载训练数据</h4>
+<p>这里我们使用与预训练相同的数据集（出门问问序列猴子开源数据集）训练tokenizer，可使用<code>code/download_dataset.sh</code> 和 <code>code/deal_dataset.py</code> 下载和预处理数据集。</p>
+<blockquote>
+<p>注：由于数据集过大，可能会导致在训练过程中内存不足。因为本项目为学习目的，建议学习者手动分割小部分数据集用于训练验证，笔者也在 Github 仓库中存放了训练好的 tokenizer，可以直接使用。</p>
+</blockquote>
+<pre><code class="language-python">def read_texts_from_jsonl(file_path: str) -&gt; Generator[str, None, None]:
+    &quot;&quot;&quot;读取JSONL文件并安全提取文本数据&quot;&quot;&quot;
+    with open(file_path, 'r', encoding='utf-8') as f:
+        for line_num, line in enumerate(f, 1):
+            try:
+                data = json.loads(line)
+                if 'text' not in data:
+                    raise KeyError(f&quot;Missing 'text' field in line {line_num}&quot;)
+                yield data['text']
+            except json.JSONDecodeError:
+                print(f&quot;Error decoding JSON in line {line_num}&quot;)
+                continue
+            except KeyError as e:
+                print(e)
+                continue
+</code></pre>
+<h4 id="step-3">Step 3: 创建配置文件</h4>
+<p>在训练 BPE Tokenizer 之前，我们需要创建一个完整的 <code>Tokenizer</code> 配置文件，包括 <code>tokenizer_config.json</code> 和 <code>special_tokens_map.json</code>。这些配置文件定义了 <code>Tokenizer</code> 的参数和特殊标记，用于训练和加载 <code>Tokenizer</code>。此处的<code>chat_template</code>我们与<code>Qwen2.5</code>模型保持一致。</p>
+<pre><code class="language-python">def create_tokenizer_config(save_dir: str) -&gt; None:
+    &quot;&quot;&quot;创建完整的tokenizer配置文件&quot;&quot;&quot;
+    config = {
+        &quot;add_bos_token&quot;: False,
+        &quot;add_eos_token&quot;: False,
+        &quot;add_prefix_space&quot;: False,
+        &quot;bos_token&quot;: &quot;&lt;|im_start|&gt;&quot;,
+        &quot;eos_token&quot;: &quot;&lt;|im_end|&gt;&quot;,
+        &quot;pad_token&quot;: &quot;&lt;|im_end|&gt;&quot;,
+        &quot;unk_token&quot;: &quot;&lt;unk&gt;&quot;,
+        &quot;model_max_length&quot;: 1000000000000000019884624838656,
+        &quot;clean_up_tokenization_spaces&quot;: False,
+        &quot;tokenizer_class&quot;: &quot;PreTrainedTokenizerFast&quot;,
+        &quot;chat_template&quot;: (
+            &quot;{% for message in messages %}&quot;
+            &quot;{% if message['role'] == 'system' %}&quot;
+            &quot;&lt;|im_start|&gt;system\n{{ message['content'] }}&lt;|im_end|&gt;\n&quot;
+            &quot;{% elif message['role'] == 'user' %}&quot;
+            &quot;&lt;|im_start|&gt;user\n{{ message['content'] }}&lt;|im_end|&gt;\n&quot;
+            &quot;{% elif message['role'] == 'assistant' %}&quot;
+            &quot;&lt;|im_start|&gt;assistant\n{{ message['content'] }}&lt;|im_end|&gt;\n&quot;
+            &quot;{% endif %}&quot;
+            &quot;{% endfor %}&quot;
+            &quot;{% if add_generation_prompt %}&quot;
+            &quot;{{ '&lt;|im_start|&gt;assistant\n' }}&quot;
+            &quot;{% endif %}&quot;
+        )
+    }
+
+    # 保存主配置文件
+    with open(os.path.join(save_dir, &quot;tokenizer_config.json&quot;), &quot;w&quot;, encoding=&quot;utf-8&quot;) as f:
+        json.dump(config, f, ensure_ascii=False, indent=4)
+
+    # 创建special_tokens_map.json
+    special_tokens_map = {
+        &quot;bos_token&quot;: &quot;&lt;|im_start|&gt;&quot;,
+        &quot;eos_token&quot;: &quot;&lt;|im_end|&gt;&quot;,
+        &quot;unk_token&quot;: &quot;&lt;unk&gt;&quot;,
+        &quot;pad_token&quot;: &quot;&lt;|im_end|&gt;&quot;,
+        &quot;additional_special_tokens&quot;: [&quot;&lt;s&gt;&quot;, &quot;&lt;/s&gt;&quot;]
+    }
+    with open(os.path.join(save_dir, &quot;special_tokens_map.json&quot;), &quot;w&quot;, encoding=&quot;utf-8&quot;) as f:
+        json.dump(special_tokens_map, f, ensure_ascii=False, indent=4)
+</code></pre>
+<h4 id="step-4-bpe-tokenizer">Step 4: 训练 BPE Tokenizer</h4>
+<p>在训练 BPE Tokenizer 之前，我们需要定义一个训练函数，用于训练 Tokenizer 并保存训练好的 Tokenizer 文件。这里我们使用 <code>tokenizers</code> 库中的 <code>Tokenizer</code> 类来训练 BPE Tokenizer。</p>
+<p>可以看到我们在训练 Tokenizer 时，配置了一些特殊的 token，如 <code>&lt;unk&gt;</code>、<code>&lt;s&gt;</code>、<code>&lt;/s&gt;</code>、<code>&lt;|im_start|&gt;</code> 和 <code>&lt;|im_end|&gt;</code>。这些 token 用于标记未知词、句子的开始和结束，以及对话的开始和结束。这些特殊 token 可以帮助模型更好地理解文本数据，提高模型的泛化能力和效果。</p>
+<pre><code class="language-python">def train_tokenizer(data_path: str, save_dir: str, vocab_size: int = 8192) -&gt; None:
+    &quot;&quot;&quot;训练并保存自定义tokenizer&quot;&quot;&quot;
+    os.makedirs(save_dir, exist_ok=True)
+
+    # 初始化tokenizer
+    tokenizer = Tokenizer(models.BPE(unk_token=&quot;&lt;unk&gt;&quot;))
+    tokenizer.normalizer = NFKC()  # 添加文本规范化
+    tokenizer.pre_tokenizer = pre_tokenizers.ByteLevel(add_prefix_space=False)
+    tokenizer.decoder = decoders.ByteLevel()
+
+    # 配置特殊token
+    special_tokens = [
+        &quot;&lt;unk&gt;&quot;, 
+        &quot;&lt;s&gt;&quot;, 
+        &quot;&lt;/s&gt;&quot;, 
+        &quot;&lt;|im_start|&gt;&quot;, 
+        &quot;&lt;|im_end|&gt;&quot;
+    ]
+
+    # 配置训练器
+    trainer = trainers.BpeTrainer(
+        vocab_size=vocab_size,
+        special_tokens=special_tokens,
+        min_frequency=2,  # 提高低频词过滤
+        show_progress=True,
+        initial_alphabet=pre_tokenizers.ByteLevel.alphabet()
+    )
+
+    # 训练tokenizer
+    print(f&quot;Training tokenizer with data from {data_path}&quot;)
+    texts = read_texts_from_jsonl(data_path)
+    tokenizer.train_from_iterator(texts, trainer=trainer, length=os.path.getsize(data_path))
+
+    # 验证特殊token映射
+    try:
+        assert tokenizer.token_to_id(&quot;&lt;unk&gt;&quot;) == 0
+        assert tokenizer.token_to_id(&quot;&lt;s&gt;&quot;) == 1
+        assert tokenizer.token_to_id(&quot;&lt;/s&gt;&quot;) == 2
+        assert tokenizer.token_to_id(&quot;&lt;|im_start|&gt;&quot;) == 3
+        assert tokenizer.token_to_id(&quot;&lt;|im_end|&gt;&quot;) == 4
+    except AssertionError as e:
+        print(&quot;Special tokens mapping error:&quot;, e)
+        raise
+
+    # 保存tokenizer文件
+    tokenizer.save(os.path.join(save_dir, &quot;tokenizer.json&quot;))
+
+    # 创建配置文件
+    create_tokenizer_config(save_dir)
+    print(f&quot;Tokenizer saved to {save_dir}&quot;)
+</code></pre>
+<h4 id="step-5-tokenizer">Step 5: 使用训练好的 Tokenizer</h4>
+<p>我们可以使用训练好的 Tokenizer 来处理文本数据，如编码、解码、生成对话等。下面是一个简单的示例，展示了如何使用训练好的 Tokenizer 来处理文本数据。</p>
+<pre><code class="language-python">def eval_tokenizer(tokenizer_path: str) -&gt; None:
+    &quot;&quot;&quot;评估tokenizer功能&quot;&quot;&quot;
+    try:
+        tokenizer = AutoTokenizer.from_pretrained(tokenizer_path)
+    except Exception as e:
+        print(f&quot;Error loading tokenizer: {e}&quot;)
+        return
+
+    # 测试基本属性
+    print(&quot;\n=== Tokenizer基本信息 ===&quot;)
+    print(f&quot;Vocab size: {len(tokenizer)}&quot;)
+    print(f&quot;Special tokens: {tokenizer.all_special_tokens}&quot;)
+    print(f&quot;Special token IDs: {tokenizer.all_special_ids}&quot;)
+
+    # 测试聊天模板
+    messages = [
+        {&quot;role&quot;: &quot;system&quot;, &quot;content&quot;: &quot;你是一个AI助手。&quot;},
+        {&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;How are you?&quot;},
+        {&quot;role&quot;: &quot;assistant&quot;, &quot;content&quot;: &quot;I'm fine, thank you. and you?&quot;},
+        {&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;I'm good too.&quot;},
+        {&quot;role&quot;: &quot;assistant&quot;, &quot;content&quot;: &quot;That's great to hear!&quot;},
+    ]
+
+    print(&quot;\n=== 聊天模板测试 ===&quot;)
+    prompt = tokenizer.apply_chat_template(
+        messages, 
+        tokenize=False, 
+        # add_generation_prompt=True
+    )
+    print(&quot;Generated prompt:\n&quot;, prompt, sep=&quot;&quot;)
+
+    # 测试编码解码
+    print(&quot;\n=== 编码解码测试 ===&quot;)
+    encoded = tokenizer(prompt, truncation=True, max_length=256)
+    decoded = tokenizer.decode(encoded[&quot;input_ids&quot;], skip_special_tokens=False)
+    print(&quot;Decoded text matches original:&quot;, decoded == prompt)
+
+    # 测试特殊token处理
+    print(&quot;\n=== 特殊token处理 ===&quot;)
+    test_text = &quot;&lt;|im_start|&gt;user\nHello&lt;|im_end|&gt;&quot;
+    encoded = tokenizer(test_text).input_ids
+    decoded = tokenizer.decode(encoded)
+    print(f&quot;Original: {test_text}&quot;)
+    print(f&quot;Decoded:  {decoded}&quot;)
+    print(&quot;Special tokens preserved:&quot;, decoded == test_text)
+</code></pre>
+<pre><code class="language-python">eval_tokenizer('your tokenizer path')
+</code></pre>
+<p>OUT:</p>
+<pre><code>=== Tokenizer基本信息 ===
+Vocab size: 6144
+Special tokens: ['&lt;|im_start|&gt;', '&lt;|im_end|&gt;', '&lt;unk&gt;', '&lt;s&gt;', '&lt;/s&gt;']
+Special token IDs: [3, 4, 0, 1, 2]
+
+=== 聊天模板测试 ===
+Generated prompt:
+&lt;|im_start|&gt;system
+你是一个AI助手。&lt;|im_end|&gt;
+&lt;|im_start|&gt;user
+How are you?&lt;|im_end|&gt;
+&lt;|im_start|&gt;assistant
+I'm fine, thank you. and you?&lt;|im_end|&gt;
+&lt;|im_start|&gt;user
+I'm good too.&lt;|im_end|&gt;
+&lt;|im_start|&gt;assistant
+That's great to hear!&lt;|im_end|&gt;
+
+
+=== 编码解码测试 ===
+Decoded text matches original: False
+
+=== 特殊token处理 ===
+Original: &lt;|im_start|&gt;user
+Hello&lt;|im_end|&gt;
+Decoded:  &lt;|im_start|&gt; user
+Hello&lt;|im_end|&gt;
+Special tokens preserved: False
+</code></pre>
+<h2 id="53-llm">5.3 预训练一个小型LLM</h2>
+<p>在前面的章节中，我们熟悉了各种大模型的模型结构，以及如如何训练Tokenizer。在本节中，我们将动手训练一个八千万参数的LLM。</p>
+<h3 id="531">5.3.1 数据下载</h3>
+<p>首先，我们需要下载预训练数据集。在这里，我们使用两个开源的数据集，包含了大量的中文对话数据，可以用于训练对话生成模型。</p>
+<ul>
+<li>
+<p>出门问问序列猴子开源数据集：出门问问序列猴子通用文本数据集由来自网页、百科、博客、问答、开源代码、书籍、报刊、专利、教材、考题等多种公开可获取的数据进行汇总清洗之后而形成的大语言模型预训练语料。总量大概在 10B Token。</p>
+</li>
+<li>
+<p>BelleGroup：350万条中文对话数据集，包含了人机对话、人人对话、人物对话等多种对话数据，可以用于训练对话生成模型。</p>
+</li>
+</ul>
+<pre><code class="language-python"># 下载预训练数据集
+os.system(&quot;modelscope download --dataset ddzhu123/seq-monkey mobvoi_seq_monkey_general_open_corpus.jsonl.tar.bz2 --local_dir your_local_dir&quot;)
+# 解压预训练数据集
+os.system(&quot;tar -xvf your_local_dir/mobvoi_seq_monkey_general_open_corpus.jsonl.tar.bz2&quot;)
+
+# 下载SFT数据集
+os.system(f'huggingface-cli download --repo-type dataset --resume-download BelleGroup/train_3.5M_CN --local-dir BelleGroup')
+
+
+
+# 1 处理预训练数据
+def split_text(text, chunk_size=512):
+    &quot;&quot;&quot;将文本按指定长度切分成块&quot;&quot;&quot;
+    return [text[i:i+chunk_size] for i in range(0, len(text), chunk_size)]
+
+input_file = 'mobvoi_seq_monkey_general_open_corpus.jsonl'
+
+with open('seq_monkey_datawhale.jsonl', 'a', encoding='utf-8') as pretrain:
+    with open(input_file, 'r', encoding='utf-8') as f:
+        data = f.readlines()
+        for line in tqdm(data, desc=f&quot;Processing lines in {input_file}&quot;, leave=False):  # 添加行级别的进度条
+            line = json.loads(line)
+            text = line['text']
+            chunks = split_text(text)
+            for chunk in chunks:
+                pretrain.write(json.dumps({'text': chunk}, ensure_ascii=False) + '\n')
+
+# 2 处理SFT数据
+
+def convert_message(data):
+    &quot;&quot;&quot;
+    将原始数据转换为标准格式
+    &quot;&quot;&quot;
+    message = [
+        {&quot;role&quot;: &quot;system&quot;, &quot;content&quot;: &quot;你是一个AI助手&quot;},
+    ]
+    for item in data:
+        if item['from'] == 'human':
+            message.append({'role': 'user', 'content': item['value']})
+        elif item['from'] == 'assistant':
+            message.append({'role': 'assistant', 'content': item['value']})
+    return message
+
+with open('BelleGroup_sft.jsonl', 'a', encoding='utf-8') as sft:
+    with open('BelleGroup/train_3.5M_CN.json', 'r', encoding='utf-8') as f:
+        data = f.readlines()
+        for item in tqdm(data, desc=&quot;Processing&quot;, unit=&quot;lines&quot;):
+            item = json.loads(item)
+            message = convert_message(item['conversations'])
+            sft.write(json.dumps(message, ensure_ascii=False) + '\n')
+</code></pre>
+<h3 id="532-tokenizer">5.3.2 训练 Tokenizer</h3>
+<p>首先，我们需要为文本处理训练一个Tokenizer。Tokenizer的作用是将文本转换为数字序列，以便模型能够理解和处理。我们使用的数据集是 <a href="https://www.modelscope.cn/datasets/ddzhu123/seq-monkey/files">出门问问序列猴子开源数据集</a> ，这个数据集包含了大量的中文文本数据，可以用于训练Tokenizer。</p>
+<blockquote>
+<p>注：由于数据集较大，如果大家在自己本地电脑训练的话进度比较慢，所以在这里我们提供了一个已经训练好的Tokenizer，大家可以直接使用。如果大家想要自己训练的话，可以参考下面的代码。</p>
+</blockquote>
+<pre><code class="language-bash">python code/train_tokenizer.py
+</code></pre>
+<pre><code class="language-python">import random
+import json
+import os
+from transformers import AutoTokenizer, PreTrainedTokenizerFast
+from tokenizers import (
+    decoders,
+    models,
+    pre_tokenizers,
+    trainers,
+    Tokenizer,
+)
+from tokenizers.normalizers import NFKC
+from typing import Generator
+
+random.seed(42)
+
+def read_texts_from_jsonl(file_path: str) -&gt; Generator[str, None, None]:
+    &quot;&quot;&quot;读取JSONL文件并安全提取文本数据&quot;&quot;&quot;
+    with open(file_path, 'r', encoding='utf-8') as f:
+        for line_num, line in enumerate(f, 1):
+            try:
+                data = json.loads(line)
+                if 'text' not in data:
+                    raise KeyError(f&quot;Missing 'text' field in line {line_num}&quot;)
+                yield data['text']
+            except json.JSONDecodeError:
+                print(f&quot;Error decoding JSON in line {line_num}&quot;)
+                continue
+            except KeyError as e:
+                print(e)
+                continue
+
+def create_tokenizer_config(save_dir: str) -&gt; None:
+    &quot;&quot;&quot;创建完整的tokenizer配置文件&quot;&quot;&quot;
+    config = {
+        &quot;add_bos_token&quot;: False,
+        &quot;add_eos_token&quot;: False,
+        &quot;add_prefix_space&quot;: True,
+        &quot;bos_token&quot;: &quot;&lt;|im_start|&gt;&quot;,
+        &quot;eos_token&quot;: &quot;&lt;|im_end|&gt;&quot;,
+        &quot;pad_token&quot;: &quot;&lt;|im_end|&gt;&quot;,
+        &quot;unk_token&quot;: &quot;&lt;unk&gt;&quot;,
+        &quot;model_max_length&quot;: 1000000000000000019884624838656,
+        &quot;clean_up_tokenization_spaces&quot;: False,
+        &quot;tokenizer_class&quot;: &quot;PreTrainedTokenizerFast&quot;,
+        &quot;chat_template&quot;: (
+            &quot;{% for message in messages %}&quot;
+            &quot;{% if message['role'] == 'system' %}&quot;
+            &quot;&lt;|im_start|&gt;system\n{{ message['content'] }}&lt;|im_end|&gt;\n&quot;
+            &quot;{% elif message['role'] == 'user' %}&quot;
+            &quot;&lt;|im_start|&gt;user\n{{ message['content'] }}&lt;|im_end|&gt;\n&quot;
+            &quot;{% elif message['role'] == 'assistant' %}&quot;
+            &quot;&lt;|im_start|&gt;assistant\n{{ message['content'] }}&lt;|im_end|&gt;\n&quot;
+            &quot;{% endif %}&quot;
+            &quot;{% endfor %}&quot;
+            &quot;{% if add_generation_prompt %}&quot;
+            &quot;{{ '&lt;|im_start|&gt;assistant\n' }}&quot;
+            &quot;{% endif %}&quot;
+        )
+    }
+
+    # 保存主配置文件
+    with open(os.path.join(save_dir, &quot;tokenizer_config.json&quot;), &quot;w&quot;, encoding=&quot;utf-8&quot;) as f:
+        json.dump(config, f, ensure_ascii=False, indent=4)
+
+    # 创建special_tokens_map.json
+    special_tokens_map = {
+        &quot;bos_token&quot;: &quot;&lt;|im_start|&gt;&quot;,
+        &quot;eos_token&quot;: &quot;&lt;|im_end|&gt;&quot;,
+        &quot;unk_token&quot;: &quot;&lt;unk&gt;&quot;,
+        &quot;pad_token&quot;: &quot;&lt;|im_end|&gt;&quot;,
+        &quot;additional_special_tokens&quot;: [&quot;&lt;s&gt;&quot;, &quot;&lt;/s&gt;&quot;]
+    }
+    with open(os.path.join(save_dir, &quot;special_tokens_map.json&quot;), &quot;w&quot;, encoding=&quot;utf-8&quot;) as f:
+        json.dump(special_tokens_map, f, ensure_ascii=False, indent=4)
+
+def train_tokenizer(data_path: str, save_dir: str, vocab_size: int = 8192) -&gt; None:
+    &quot;&quot;&quot;训练并保存自定义tokenizer&quot;&quot;&quot;
+    os.makedirs(save_dir, exist_ok=True)
+
+    # 初始化tokenizer
+    tokenizer = Tokenizer(models.BPE(unk_token=&quot;&lt;unk&gt;&quot;))
+    tokenizer.normalizer = NFKC()  # 添加文本规范化
+    tokenizer.pre_tokenizer = pre_tokenizers.ByteLevel(add_prefix_space=False)
+    tokenizer.decoder = decoders.ByteLevel()
+
+    # 配置特殊token
+    special_tokens = [
+        &quot;&lt;unk&gt;&quot;, 
+        &quot;&lt;s&gt;&quot;, 
+        &quot;&lt;/s&gt;&quot;, 
+        &quot;&lt;|im_start|&gt;&quot;, 
+        &quot;&lt;|im_end|&gt;&quot;
+    ]
+
+    # 配置训练器
+    trainer = trainers.BpeTrainer(
+        vocab_size=vocab_size,
+        special_tokens=special_tokens,
+        min_frequency=2,  # 提高低频词过滤
+        show_progress=True,
+        initial_alphabet=pre_tokenizers.ByteLevel.alphabet()
+    )
+
+    # 训练tokenizer
+    print(f&quot;Training tokenizer with data from {data_path}&quot;)
+    texts = read_texts_from_jsonl(data_path)
+    tokenizer.train_from_iterator(texts, trainer=trainer, length=os.path.getsize(data_path))
+
+    # 验证特殊token映射
+    try:
+        assert tokenizer.token_to_id(&quot;&lt;unk&gt;&quot;) == 0
+        assert tokenizer.token_to_id(&quot;&lt;s&gt;&quot;) == 1
+        assert tokenizer.token_to_id(&quot;&lt;/s&gt;&quot;) == 2
+        assert tokenizer.token_to_id(&quot;&lt;|im_start|&gt;&quot;) == 3
+        assert tokenizer.token_to_id(&quot;&lt;|im_end|&gt;&quot;) == 4
+    except AssertionError as e:
+        print(&quot;Special tokens mapping error:&quot;, e)
+        raise
+
+    # 保存tokenizer文件
+    tokenizer.save(os.path.join(save_dir, &quot;tokenizer.json&quot;))
+
+    # 创建配置文件
+    create_tokenizer_config(save_dir)
+    print(f&quot;Tokenizer saved to {save_dir}&quot;)
+
+def eval_tokenizer(tokenizer_path: str) -&gt; None:
+    &quot;&quot;&quot;评估tokenizer功能&quot;&quot;&quot;
+    try:
+        tokenizer = AutoTokenizer.from_pretrained(tokenizer_path)
+    except Exception as e:
+        print(f&quot;Error loading tokenizer: {e}&quot;)
+        return
+
+    # 测试基本属性
+    print(&quot;\n=== Tokenizer基本信息 ===&quot;)
+    print(f&quot;Vocab size: {len(tokenizer)}&quot;)
+    print(f&quot;Special tokens: {tokenizer.all_special_tokens}&quot;)
+    print(f&quot;Special token IDs: {tokenizer.all_special_ids}&quot;)
+
+    # 测试聊天模板
+    messages = [
+        {&quot;role&quot;: &quot;system&quot;, &quot;content&quot;: &quot;你是一个AI助手。&quot;},
+        {&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;How are you?&quot;},
+        {&quot;role&quot;: &quot;assistant&quot;, &quot;content&quot;: &quot;I'm fine, thank you. and you?&quot;},
+        {&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;I'm good too.&quot;},
+        {&quot;role&quot;: &quot;assistant&quot;, &quot;content&quot;: &quot;That's great to hear!&quot;},
+    ]
+
+    print(&quot;\n=== 聊天模板测试 ===&quot;)
+    prompt = tokenizer.apply_chat_template(
+        messages, 
+        tokenize=False, 
+        # add_generation_prompt=True
+    )
+    print(&quot;Generated prompt:\n&quot;, prompt, sep=&quot;&quot;)
+
+    # 测试编码解码
+    print(&quot;\n=== 编码解码测试 ===&quot;)
+    encoded = tokenizer(prompt, truncation=True, max_length=256)
+    decoded = tokenizer.decode(encoded[&quot;input_ids&quot;], skip_special_tokens=False)
+    print(&quot;Decoded text matches original:&quot;, decoded == prompt)
+
+    # 测试特殊token处理
+    print(&quot;\n=== 特殊token处理 ===&quot;)
+    test_text = &quot;&lt;|im_start|&gt;user\nHello&lt;|im_end|&gt;&quot;
+    encoded = tokenizer(test_text).input_ids
+    decoded = tokenizer.decode(encoded)
+    print(f&quot;Original: {test_text}&quot;)
+    print(f&quot;Decoded:  {decoded}&quot;)
+    print(&quot;Special tokens preserved:&quot;, decoded == test_text)
+
+def main():
+    # 配置路径
+    data_path = &quot;your data path&quot;
+    save_dir = &quot;tokenizer_k&quot;
+
+    # 训练tokenizer
+    train_tokenizer(
+        data_path=data_path,
+        save_dir=save_dir,
+        vocab_size=6144
+    )
+
+    # 评估tokenizer
+    eval_tokenizer(save_dir)
+
+if __name__ == '__main__':
+    main()
+</code></pre>
+<p>训练完成之后可以可以使用 <code>eval_tokenizer()</code> 测试 Tokenizer 的功能，确保 Tokenizer 正常工作。在这个函数中，我们首先加载训练好的 Tokenizer，然后测试了 Tokenizer 的基本属性、聊天模板、编码解码等功能。这些测试可以帮助我们验证 Tokenizer 的正确性，确保它能够正常工作。正确的输出为：</p>
+<p>OUT:</p>
+<pre><code>=== Tokenizer基本信息 ===
+Vocab size: 6144
+Special tokens: ['&lt;|im_start|&gt;', '&lt;|im_end|&gt;', '&lt;unk&gt;', '&lt;s&gt;', '&lt;/s&gt;']
+Special token IDs: [3, 4, 0, 1, 2]
+
+=== 聊天模板测试 ===
+Generated prompt:
+&lt;|im_start|&gt;system
+你是一个AI助手。&lt;|im_end|&gt;
+&lt;|im_start|&gt;user
+How are you?&lt;|im_end|&gt;
+&lt;|im_start|&gt;assistant
+I'm fine, thank you. and you?&lt;|im_end|&gt;
+&lt;|im_start|&gt;user
+I'm good too.&lt;|im_end|&gt;
+&lt;|im_start|&gt;assistant
+That's great to hear!&lt;|im_end|&gt;
+
+
+=== 编码解码测试 ===
+Decoded text matches original: False
+
+=== 特殊token处理 ===
+Original: &lt;|im_start|&gt;user
+Hello&lt;|im_end|&gt;
+Decoded:  &lt;|im_start|&gt; user
+Hello&lt;|im_end|&gt;
+Special tokens preserved: False
+</code></pre>
+<h3 id="533-dataset">5.3.3 Dataset</h3>
+<h4 id="pretraindataset">PretrainDataset</h4>
+<p>在将数据送入到模型之前，我们还需要进行一些处理用于将文本数据转化为模型能够理解的Token。在这里我们使用的是Pytorch的Dataset类，用于加载数据集。我们定义了一个<code>PretrainDataset</code>类，用于加载已预处理好的数据集。我们继承了<code>torch.utils.data.IterableDataset</code>来定义该数据集，这使得我们可以更灵活、高效地处理数据。</p>
+<pre><code class="language-python">from torch.utils.data import Dataset
+
+class PretrainDataset(Dataset):
+    def __init__(self, data_path, tokenizer, max_length=512):
+        super().__init__()
+        self.data_path = data_path
+        self.tokenizer = tokenizer
+        self.max_length = max_length
+        self.padding = tokenizer.pad_token_id if tokenizer.pad_token_id is not None else 0
+        # 预计算每行的起始字节偏移量
+        self._offsets = []
+        with open(data_path, 'rb') as f:
+            self._offsets.append(0)
+            while f.readline():
+                self._offsets.append(f.tell())
+        self._total_lines = len(self._offsets) - 1  # 最后一个 tell() 是 EOF
+
+    def __len__(self):
+        return self._total_lines
+
+    def __getitem__(self, index: int):
+        with open(self.data_path, 'rb') as f:
+            f.seek(self._offsets[index])
+            line = f.readline().decode('utf-8')
+        sample = json.loads(line)
+        text = f&quot;{self.tokenizer.bos_token}{sample['text']}&quot;
+        input_id = self.tokenizer(text).data['input_ids'][:self.max_length]
+        text_len = len(input_id)
+        # 没满最大长度的剩余部分
+        padding_len = self.max_length - text_len
+        input_id = input_id + [self.padding] * padding_len
+        # 0表示不计算损失
+        loss_mask = [1] * text_len + [0] * padding_len
+
+        input_id = np.array(input_id)
+        X = np.array(input_id[:-1]).astype(np.int64)
+        Y = np.array(input_id[1:]).astype(np.int64)
+        loss_mask = np.array(loss_mask[1:]).astype(np.int64)
+        return torch.from_numpy(X), torch.from_numpy(Y), torch.from_numpy(loss_mask)
+</code></pre>
+<p>在以上代码和图5.3可以看出，<code>Pretrain Dataset</code> 主要是将 <code>text</code> 通过 <code>tokenizer</code> 转换成 <code>input_id</code>，然后将 <code>input_id</code> 拆分成 <code>X</code> 和 <code>Y</code>，其中 <code>X</code> 为 <code>input_id</code> 的前 n-1 个元素，<code>Y</code> 为 <code>input_id</code> 的后 n-1 <code>个元素。loss_mask</code> 主要是用来标记哪些位置需要计算损失，哪些位置不需要计算损失。</p>
+<div align='center'>
+    <img src="assets/docs__images__5-images__pretrain_dataset.png" alt="alt text" width="100%">
+    <p>图5.3 预训练损失函数计算</p>
+</div>
+
+<p>图中示例展示了当<code>max_length=9</code>时的处理过程：
+- <strong>输入序列</strong>：<code>[BOS, T1, T2, T3, T4, T5, T6, T7, EOS]</code>
+- <strong>样本拆分</strong>：
+  - X：<code>[BOS, T1, T2, T3, T4, T5, T6, T7]</code> → 模型输入上下文
+  - Y：<code>[T1, T2, T3, T4, T5, T6, T7, EOS]</code> → 模型预测目标
+- <strong>损失掩码</strong>：
+  - 有效位置：<code>[0, 1, 1, 1, 1, 1, 1, 1, 1]</code> → 仅对T1-EOS计算损失</p>
+<h4 id="sftdataset">SFTDataset</h4>
+<p><code>SFTDataset</code> 其实是一个多轮对话数据集，我们的目标是让模型学会如何进行多轮对话。在这个阶段我们的输入是上一轮的对话内容，输出是当前轮的对话内容。</p>
+<pre><code class="language-python">class SFTDataset(Dataset):
+    def __init__(self, data_path, tokenizer, max_length=512):
+        super().__init__()
+        self.data_path = data_path
+        self.tokenizer = tokenizer
+        self.max_length = max_length
+        self.padding = tokenizer.pad_token_id if tokenizer.pad_token_id is not None else 0
+        self._offsets = []
+        with open(data_path, 'rb') as f:
+            self._offsets.append(0)
+            while f.readline():
+                self._offsets.append(f.tell())
+        self._total_lines = len(self._offsets) - 1 
+
+    def __len__(self):
+        return self._total_lines
+
+    def generate_loss_mask(self, input_ids):
+        # 生成 loss mask, 0 表示不计算损失, 1 表示计算损失
+        mask = [0] * len(input_ids)
+        a_sequence = self.tokenizer(&quot;&lt;|im_start|&gt;assistant\n&quot;)['input_ids']  # &lt;|im_start|&gt;assistant\n
+        a_length = len(a_sequence)
+        n = len(input_ids)
+        i = 0
+
+        while i &lt;= n - a_length:
+            # 检查当前位置是否匹配目标子序列
+            match = True
+            for k in range(a_length):
+                if input_ids[i + k] != a_sequence[k]:
+                    match = False
+                    break
+            if match:
+                # 从子序列结束的位置开始查找第一个 4 (eos_token_id)
+                j = None
+                for idx in range(i + a_length, n):
+                    if input_ids[idx] == self.tokenizer.eos_token_id:
+                        j = idx
+                        break
+                if j is not None:
+                    start = i + a_length
+                    end = j  # 结束位置设为j（包含4）
+                    # 标记区间为1（包括start到end）
+                    if start &lt;= end:
+                        for pos in range(start, end + 1):
+                            if pos &lt; len(mask):
+                                mask[pos] = 1
+                # 跳过当前子序列，避免重叠匹配
+                i += a_length
+            else:
+                i += 1
+        return mask
+
+    def __getitem__(self, index: int):
+        with open(self.data_path, 'rb') as f:
+            f.seek(self._offsets[index])
+            line = f.readline().decode('utf-8')
+        sample = json.loads(line)
+        text = self.tokenizer.apply_chat_template(sample, tokenize=False, add_generation_prompt=False)
+        input_id = self.tokenizer(text).data['input_ids'][:self.max_length]
+        text_len = len(input_id)
+        # 没满最大长度的剩余部分
+        padding_len = self.max_length - text_len
+        input_id = input_id + [self.padding] * padding_len
+        # 0表示不计算损失
+        loss_mask = self.generate_loss_mask(input_id)
+
+        input_id = np.array(input_id)
+        X = np.array(input_id[:-1]).astype(np.int64)
+        Y = np.array(input_id[1:]).astype(np.int64)
+        loss_mask = np.array(loss_mask[1:]).astype(np.int64)
+        return torch.from_numpy(X), torch.from_numpy(Y), torch.from_numpy(loss_mask)
+</code></pre>
+<p>在 SFT 阶段，这里使用的是多轮对话数据集，所以就需要区分哪些位置需要计算损失，哪些位置不需要计算损失。在上面的代码中，我使用了一个 <code>generate_loss_mask</code> 函数来生成 <code>loss_mask</code>。这个函数主要是用来生成 <code>loss_mask</code>，其中 <code>loss_mask</code> 的生成规则是：当遇到 <code>|&lt;im_start|&gt;assistant\n</code> 时，就开始计算损失，直到遇到 <code>|&lt;im_end|&gt;</code> 为止。这样就可以保证我们的模型在 SFT 阶段只计算当前轮的对话内容，如图5.4所示。</p>
+<div align='center'>
+    <img src="assets/docs__images__5-images__sftdataset.png" alt="alt text" width="90%">
+    <p>图5.4 SFT 损失函数计算</p>
+</div>
+
+<p>可以看到，其实 SFT Dataset 和 Pretrain Dataset 的 <code>X</code> 和 <code>Y</code> 是一样的，只是在 SFT Dataset 中我们需要生成一个 <code>loss_mask</code> 来标记哪些位置需要计算损失，哪些位置不需要计算损失。 图中 <code>Input ids</code> 中的蓝色小方格就是AI的回答，所以是需要模型学习的地方。所以在 <code>loss_mask</code> 中，蓝色小方格对应的位置是黄色，其他位置是灰色。在代码 <code>loss_mask</code> 中的 1 对应的位置计算损失，0 对应的位置不计算损失。</p>
+<h3 id="534">5.3.4 预训练</h3>
+<p>在数据预处理完成后，我们就可以开始训练模型了。我们使用的模型是一个和LLama2结构一样的 Decoder only Transformer模型，使用Pytorch实现。相关代码在<code>code/k_model.py</code>文件中。此处不再赘述，源码中有详细的中文注释，且我们在之前的文章中也有详细的介绍。</p>
+<p>在模型这一部分可以重点看一下生成式模型是如何实现生成token的，可以查看<code>k_model.py</code>文件中的<code>Transforerm</code>类中的<code>generate</code>方法。</p>
+<pre><code class="language-python">@torch.inference_mode()
+    def generate(self, idx, stop_id=None, max_new_tokens=256, temperature=1.0, top_k=None):
+        &quot;&quot;&quot;
+        给定输入序列 idx（形状为 (bz,seq_len) 的长整型张量），通过多次生成新 token 来完成序列。
+        在 model.eval() 模式下运行。效率较低的采样版本，没有使用键k/v cache。
+        &quot;&quot;&quot;
+        index = idx.shape[1]
+        for _ in range(max_new_tokens):
+            # 如果序列上下文过长，截断它到最大长度
+            idx_cond = idx if idx.size(1) &lt;= self.args.max_seq_len else idx[:, -self.args.max_seq_len:]
+
+            # 前向传播获取序列中最后一个位置的 logits
+            logits = self(idx_cond).logits
+            logits = logits[:, -1, :] # 只保留最后一个时间步的输出
+
+            if temperature == 0.0:
+                # 选择最有可能的索引
+                _, idx_next = torch.topk(logits, k=1, dim=-1)
+            else:
+                # 缩放 logits 并应用 softmax
+                logits = logits / temperature
+                if top_k is not None:
+                    v, _ = torch.topk(logits, min(top_k, logits.size(-1)))
+                    logits[logits &lt; v[:, [-1]]] = -float('Inf')
+                probs = F.softmax(logits, dim=-1)
+                idx_next = torch.multinomial(probs, num_samples=1)
+
+
+            if idx_next == stop_id:
+                break
+
+            # 将采样的索引添加到序列中并继续
+            idx = torch.cat((idx, idx_next), dim=1)
+
+        return idx[:, index:] # 只返回生成的token
+
+</code></pre>
+<p>在 <code>generate</code> 方法中，我们首先获取序列中最后一个位置的 <code>logits</code>，然后基于这些 <code>logits</code> 生成新的 <code>token</code>。接着，生成的新 <code>token</code> 会被添加到序列中，模型随后会继续生成下一个 <code>token</code>。通过这种迭代过程，我们能够生成完整的文本。</p>
+<p>接下来就是最重要的部分，训练模型!</p>
+<blockquote>
+<p>注：在使用下面代码进行模型训练时，需要指定 <code>--data_path</code> 参数为预处理好的数据集路径，例如 <code>--data_path seq_monkey_datawhale.jsonl</code>，也需要指定要用哪几张GPU进行训练，例如 <code>--gpus 0,1</code>。</p>
+</blockquote>
+<pre><code class="language-python">def get_lr(it, all):
+    &quot;&quot;&quot;
+    计算当前迭代的学习率，使用余弦退火调度策略
+
+    学习率调度策略：
+    1. Warmup阶段：学习率从0线性增长到目标学习率
+    2. 余弦退火阶段：学习率按余弦函数衰减到最小学习率
+    3. 超出训练步数后：保持最小学习率
+
+    Args:
+        it (int): 当前迭代步数
+        all (int): 总迭代步数
+
+    Returns:
+        float: 当前步数对应的学习率
+    &quot;&quot;&quot;
+    warmup_iters = args.warmup_iters  # 预热迭代次数
+    lr_decay_iters = all  # 学习率衰减的总迭代次数
+    min_lr = args.learning_rate / 10  # 最小学习率，为初始学习率的1/10
+
+    # Warmup阶段：线性增长
+    if it &lt; warmup_iters:
+        return args.learning_rate * it / warmup_iters
+
+    # 超出训练步数：保持最小学习率
+    if it &gt; lr_decay_iters:
+        return min_lr
+
+    # 余弦退火阶段
+    decay_ratio = (it - warmup_iters) / (lr_decay_iters - warmup_iters)
+    assert 0 &lt;= decay_ratio &lt;= 1
+    coeff = 0.5 * (1.0 + math.cos(math.pi * decay_ratio))  # 余弦系数
+    return min_lr + coeff * (args.learning_rate - min_lr)
+
+def train_epoch(epoch):
+    &quot;&quot;&quot;
+    训练一个epoch的函数
+
+    实现了完整的训练循环，包括：
+    1. 数据加载和设备转移
+    2. 动态学习率调整
+    3. 前向传播和损失计算
+    4. 梯度累积和反向传播
+    5. 梯度裁剪和优化器更新
+    6. 日志记录和模型保存
+
+    Args:
+        epoch (int): 当前epoch编号
+    &quot;&quot;&quot;
+    start_time = time.time()  # 记录开始时间
+
+    # 遍历数据加载器中的每个batch
+    for step, (X, Y, loss_mask) in enumerate(train_loader):
+        # 将数据转移到指定设备（GPU/CPU）
+        X = X.to(args.device)  # 输入序列
+        Y = Y.to(args.device)  # 目标序列
+        loss_mask = loss_mask.to(args.device)  # 损失掩码，用于忽略padding token
+
+        # 计算当前步骤的学习率
+        lr = get_lr(epoch * iter_per_epoch + step, args.epochs * iter_per_epoch)
+        # 更新优化器中所有参数组的学习率
+        for param_group in optimizer.param_groups:
+            param_group['lr'] = lr
+
+        # 使用混合精度训练上下文
+        with ctx:
+            # 前向传播
+            out = model(X, Y)
+            # 计算损失并除以累积步数（用于梯度累积）
+            loss = out.last_loss / args.accumulation_steps
+            # 将loss_mask展平为一维
+            loss_mask = loss_mask.view(-1)
+            # 应用掩码计算有效损失（忽略padding位置）
+            loss = torch.sum(loss * loss_mask) / loss_mask.sum()
+
+        # 使用scaler进行混合精度的反向传播
+        scaler.scale(loss).backward()
+
+        # 每accumulation_steps步执行一次优化器更新
+        if (step + 1) % args.accumulation_steps == 0:
+            # 取消梯度缩放，准备梯度裁剪
+            scaler.unscale_(optimizer)
+            # 梯度裁剪，防止梯度爆炸
+            torch.nn.utils.clip_grad_norm_(model.parameters(), args.grad_clip)
+
+            # 执行优化器步骤
+            scaler.step(optimizer)
+            # 更新scaler的缩放因子
+            scaler.update()
+
+            # 清零梯度，set_to_none=True可以节省内存
+            optimizer.zero_grad(set_to_none=True)
+
+        # 每log_interval步记录一次日志
+        if step % args.log_interval == 0:
+            spend_time = time.time() - start_time
+            # 打印训练进度信息
+            Logger(
+                'Epoch:[{}/{}]({}/{}) loss:{:.3f} lr:{:.7f} epoch_Time:{}min;'.format(
+                    epoch + 1,
+                    args.epochs,
+                    step,
+                    iter_per_epoch,
+                    loss.item() * args.accumulation_steps,  # 恢复真实的loss值
+                    optimizer.param_groups[-1]['lr'],
+                    spend_time / (step + 1) * iter_per_epoch // 60 - spend_time // 60))
+
+            # 如果启用SwanLab，记录训练指标
+            if args.use_swanlab:
+                swanlab.log({
+                    &quot;loss&quot;: loss.item() * args.accumulation_steps,
+                    &quot;lr&quot;: optimizer.param_groups[-1]['lr']
+                })
+
+        # 每save_interval步保存一次模型
+        if (step + 1) % args.save_interval == 0:
+            model.eval()  # 切换到评估模式
+            # 构建检查点文件名
+            ckp = f'{args.save_dir}/pretrain_{lm_config.dim}_{lm_config.n_layers}_{lm_config.vocab_size}.pth'
+
+            # 处理多卡保存：如果是DataParallel模型，需要访问.module属性
+            state_dict = model.module.state_dict() if isinstance(model, torch.nn.DataParallel) else model.state_dict()
+            torch.save(state_dict, ckp)
+            model.train()  # 切换回训练模式
+
+        # 每20000步保存一个带步数标记的检查点
+        if (step + 1) % 20000 == 0:
+            model.eval()
+            # 构建带步数的检查点文件名
+            ckp = f'{args.save_dir}/pretrain_{lm_config.dim}_{lm_config.n_layers}_{lm_config.vocab_size}_step{step+1}.pth'
+
+            # 保存模型状态字典
+            state_dict = model.module.state_dict() if isinstance(model, torch.nn.DataParallel) else model.state_dict()
+            torch.save(state_dict, ckp)
+            model.train()
+
+
+def init_model():
+    &quot;&quot;&quot;
+    初始化模型和分词器
+
+    功能包括：
+    1. 加载预训练的分词器
+    2. 创建Transformer模型
+    3. 设置多GPU并行训练（如果可用）
+    4. 将模型移动到指定设备
+    5. 统计并打印模型参数量
+
+    Returns:
+        tuple: (model, tokenizer) 初始化后的模型和分词器
+    &quot;&quot;&quot;
+    def count_parameters(model):
+        &quot;&quot;&quot;
+        统计模型中可训练参数的数量
+
+        Args:
+            model: PyTorch模型
+
+        Returns:
+            int: 可训练参数总数
+        &quot;&quot;&quot;
+        return sum(p.numel() for p in model.parameters() if p.requires_grad)
+
+    # 从本地路径加载预训练的分词器
+    tokenizer = AutoTokenizer.from_pretrained('./tokenizer_k/')
+
+    # 根据配置创建Transformer模型
+    model = Transformer(lm_config)
+
+    # 多卡初始化：检查可用GPU数量并设置DataParallel
+    num_gpus = torch.cuda.device_count()
+    if num_gpus &gt; 1:
+        Logger(f&quot;Using {num_gpus} GPUs with DataParallel!&quot;)
+        # 使用DataParallel包装模型以支持多GPU训练
+        model = torch.nn.DataParallel(model)
+
+    # 将模型移动到指定设备（GPU或CPU）
+    model = model.to(args.device)
+
+    # 计算并打印模型参数量（以百万为单位）
+    Logger(f'LLM总参数量：{count_parameters(model) / 1e6:.3f} 百万')
+    return model, tokenizer
+
+
+if __name__ == &quot;__main__&quot;:
+    # ==================== 命令行参数解析 ====================
+    parser = argparse.ArgumentParser(description=&quot;Tiny-LLM Pretraining&quot;)
+
+    # 基础训练参数
+    parser.add_argument(&quot;--out_dir&quot;, type=str, default=&quot;base_model_215M&quot;, help=&quot;模型输出目录&quot;)
+    parser.add_argument(&quot;--epochs&quot;, type=int, default=1, help=&quot;训练轮数&quot;)
+    parser.add_argument(&quot;--batch_size&quot;, type=int, default=64, help=&quot;批次大小&quot;)
+    parser.add_argument(&quot;--learning_rate&quot;, type=float, default=2e-4, help=&quot;学习率&quot;)
+    parser.add_argument(&quot;--device&quot;, type=str, default=&quot;cuda:0&quot; if torch.cuda.is_available() else &quot;cpu&quot;, help=&quot;训练设备&quot;)
+    parser.add_argument(&quot;--dtype&quot;, type=str, default=&quot;bfloat16&quot;, help=&quot;数据类型&quot;)
+
+    # 实验跟踪和数据加载参数
+    parser.add_argument(&quot;--use_swanlab&quot;, action=&quot;store_true&quot;, help=&quot;是否使用SwanLab进行实验跟踪&quot;)
+    parser.add_argument(&quot;--num_workers&quot;, type=int, default=8, help=&quot;数据加载的工作进程数&quot;)
+    parser.add_argument(&quot;--data_path&quot;, type=str, default=&quot;./seq_monkey_datawhale.jsonl&quot;, help=&quot;训练数据路径&quot;)
+
+    # 训练优化参数
+    parser.add_argument(&quot;--accumulation_steps&quot;, type=int, default=8, help=&quot;梯度累积步数&quot;)
+    parser.add_argument(&quot;--grad_clip&quot;, type=float, default=1.0, help=&quot;梯度裁剪阈值&quot;)
+    parser.add_argument(&quot;--warmup_iters&quot;, type=int, default=0, help=&quot;学习率预热迭代次数&quot;)
+
+    # 日志和保存参数
+    parser.add_argument(&quot;--log_interval&quot;, type=int, default=100, help=&quot;日志记录间隔&quot;)
+    parser.add_argument(&quot;--save_interval&quot;, type=int, default=1000, help=&quot;模型保存间隔&quot;)
+
+    # 多GPU训练参数
+    parser.add_argument(&quot;--gpus&quot;, type=str, default='0,1,2,3,4,5,6,7', help=&quot;使用的GPU ID，用逗号分隔 (例如: '0,1,2')&quot;)
+
+    args = parser.parse_args()
+
+    # ==================== GPU环境设置 ====================
+    # 设置可见的GPU设备
+    if args.gpus is not None:
+        os.environ[&quot;CUDA_VISIBLE_DEVICES&quot;] = args.gpus
+        # 自动设置主设备为第一个可用GPU
+        if torch.cuda.is_available():
+            args.device = &quot;cuda:0&quot;
+        else:
+            args.device = &quot;cpu&quot;
+
+    # ==================== 实验跟踪初始化 ====================
+    if args.use_swanlab:
+        # 注意：使用前需要先登录 swanlab.login(api_key='your key')
+        run = swanlab.init(
+            project=&quot;Happy-LLM&quot;,  # 项目名称
+            experiment_name=&quot;Pretrain-215M&quot;,  # 实验名称
+            config=args,  # 保存所有超参数
+        )
+
+    # ==================== 模型配置 ====================
+    # 定义语言模型的配置参数
+    lm_config = ModelConfig(
+        dim=1024,      # 模型维度
+        n_layers=18,   # Transformer层数
+    )
+
+    # ==================== 训练环境设置 ====================
+    max_seq_len = lm_config.max_seq_len  # 最大序列长度
+    args.save_dir = os.path.join(args.out_dir)  # 模型保存目录
+
+    # 创建必要的目录
+    os.makedirs(args.out_dir, exist_ok=True)
+
+    # 设置随机种子以确保结果可复现
+    torch.manual_seed(42)
+
+    # 确定设备类型（用于选择合适的上下文管理器）
+    device_type = &quot;cuda&quot; if &quot;cuda&quot; in args.device else &quot;cpu&quot;
+
+    # 设置混合精度训练的上下文管理器
+    # CPU训练时使用nullcontext，GPU训练时使用autocast
+    ctx = nullcontext() if device_type == &quot;cpu&quot; else torch.cuda.amp.autocast()
+
+    # ==================== 模型和数据初始化 ====================
+    # 初始化模型和分词器
+    model, tokenizer = init_model()
+
+    # 创建训练数据集
+    train_ds = PretrainDataset(args.data_path, tokenizer, max_length=max_seq_len)
+
+    # 创建数据加载器
+    train_loader = DataLoader(
+        train_ds,
+        batch_size=args.batch_size,  # 批次大小
+        pin_memory=True,             # 将数据加载到固定内存中，加速GPU传输
+        drop_last=False,             # 不丢弃最后一个不完整的批次
+        shuffle=True,                # 随机打乱数据
+        num_workers=args.num_workers # 数据加载的并行工作进程数
+    )
+
+    # ==================== 优化器和训练组件初始化 ====================
+    # 初始化混合精度训练的梯度缩放器
+    # 只有在使用float16或bfloat16时才启用
+    scaler = torch.cuda.amp.GradScaler(enabled=(args.dtype in ['float16', 'bfloat16']))
+
+    # 初始化Adam优化器
+    optimizer = optim.Adam(model.parameters(), lr=args.learning_rate)
+
+    # ==================== 开始训练 ====================
+    # 计算每个epoch的迭代次数
+    iter_per_epoch = len(train_loader)
+
+    # 开始训练循环
+    for epoch in range(args.epochs):
+        train_epoch(epoch)
+</code></pre>
+<h3 id="535-sft">5.3.5 SFT 训练</h3>
+<p>SFT 训练和预训练的代码基本一样，只是导入的 Dataset 不一样。在这里我们使用的是 SFTDataset，用于多轮对话的训练。</p>
+<pre><code class="language-python">import os
+import platform
+import argparse
+import time
+import warnings
+import math
+import pandas as pd
+import torch
+from torch import optim
+from torch.utils.data import DataLoader
+from contextlib import nullcontext
+
+from transformers import AutoTokenizer
+
+from k_model import ModelConfig, Transformer
+from dataset import SFTDataset
+
+import swanlab
+
+# 忽略警告
+warnings.filterwarnings('ignore')
+
+
+def Logger(content):
+    &quot;&quot;&quot;日志记录器&quot;&quot;&quot;
+    print(content)
+
+def get_lr(it, all):
+    &quot;&quot;&quot;获取学习率&quot;&quot;&quot;
+    # 1) linear warmup for warmup_iters steps
+    # 1) 预热迭代的线性预热
+    warmup_iters = args.warmup_iters
+    lr_decay_iters = all
+    min_lr = args.learning_rate / 10
+
+    if it &lt; warmup_iters:
+        return args.learning_rate * it / warmup_iters
+
+    # 2) if it &gt; lr_decay_iters, return min learning rate
+    # 2) 如果迭代次数超过学习率衰减迭代次数，则返回最小学习率
+    if it &gt; lr_decay_iters:
+        return min_lr
+
+    # 3) in between, use cosine decay down to min learning rate
+    # 3) 在两者之间，使用余弦衰减至最小学习率
+    decay_ratio = (it - warmup_iters) / (lr_decay_iters - warmup_iters)
+    assert 0 &lt;= decay_ratio &lt;= 1
+    coeff = 0.5 * (1.0 + math.cos(math.pi * decay_ratio))
+    return min_lr + coeff * (args.learning_rate - min_lr)
+
+def train_epoch(epoch):
+    &quot;&quot;&quot;训练一个epoch&quot;&quot;&quot;
+    start_time = time.time()
+    for step, (X, Y, loss_mask) in enumerate(train_loader):
+        X = X.to(args.device)
+        Y = Y.to(args.device)
+        loss_mask = loss_mask.to(args.device)
+
+        # 获取学习率并更新优化器
+        lr = get_lr(epoch * iter_per_epoch + step, args.epochs * iter_per_epoch)
+        for param_group in optimizer.param_groups:
+            param_group['lr'] = lr
+
+        # 前向传播
+        with ctx:
+            out = model(X, Y)
+            loss = out.last_loss / args.accumulation_steps
+            loss_mask = loss_mask.view(-1)
+            loss = torch.sum(loss * loss_mask) / loss_mask.sum()
+
+        # 反向传播
+        scaler.scale(loss).backward()
+
+        # 更新权重
+        if (step + 1) % args.accumulation_steps == 0:
+            scaler.unscale_(optimizer)
+            torch.nn.utils.clip_grad_norm_(model.parameters(), args.grad_clip)
+
+            scaler.step(optimizer)
+            scaler.update()
+
+            optimizer.zero_grad(set_to_none=True)
+
+        # 打印日志
+        if step % args.log_interval == 0:
+            spend_time = time.time() - start_time
+            Logger(
+                'Epoch:[{}/{}]({}/{}) loss:{:.3f} lr:{:.7f} epoch_Time:{}min:'.format(
+                    epoch + 1,
+                    args.epochs,
+                    step,
+                    iter_per_epoch,
+                    loss.item() * args.accumulation_steps,
+                    optimizer.param_groups[-1]['lr'],
+                    spend_time / (step + 1) * iter_per_epoch // 60 - spend_time // 60))
+            if args.use_swanlab:
+                swanlab.log({
+                    &quot;loss&quot;: loss.item() * args.accumulation_steps,
+                    &quot;lr&quot;: optimizer.param_groups[-1]['lr']
+                })
+
+        # 保存模型
+        if (step + 1) % args.save_interval == 0:
+            model.eval()
+            ckp = f'{args.save_dir}/sft_dim{lm_config.dim}_layers{lm_config.n_layers}_vocab_size{lm_config.vocab_size}.pth'
+
+            # 处理多卡保存
+            state_dict = model.module.state_dict() if isinstance(model, torch.nn.DataParallel) else model.state_dict()
+            torch.save(state_dict, ckp)
+            model.train()
+
+        # 定期保存模型
+        if (step + 1) % 20000 == 0:
+            model.eval()
+            ckp = f'{args.save_dir}/sft_dim{lm_config.dim}_layers{lm_config.n_layers}_vocab_size{lm_config.vocab_size}_step{step+1}.pth'
+
+            state_dict = model.module.state_dict() if isinstance(model, torch.nn.DataParallel) else model.state_dict()
+            torch.save(state_dict, ckp)
+            model.train()
+
+
+def init_model():
+    &quot;&quot;&quot;初始化模型&quot;&quot;&quot;
+    def count_parameters(model):
+        &quot;&quot;&quot;计算模型参数量&quot;&quot;&quot;
+        return sum(p.numel() for p in model.parameters() if p.requires_grad)
+
+    # 加载分词器
+    tokenizer = AutoTokenizer.from_pretrained('./tokenizer_k/')
+
+    # 初始化模型
+    model = Transformer(lm_config)
+
+    # 加载预训练权重
+    ckp = './base_model_215M/pretrain_1024_18_6144.pth'
+    state_dict = torch.load(ckp, map_location=args.device)
+    unwanted_prefix = '_orig_mod.'
+    for k, v in list(state_dict.items()):
+        if k.startswith(unwanted_prefix):
+            state_dict[k[len(unwanted_prefix):]] = state_dict.pop(k)
+    model.load_state_dict(state_dict, strict=False)
+
+    # 多卡初始化
+    num_gpus = torch.cuda.device_count()
+    if num_gpus &gt; 1:
+        Logger(f&quot;Using {num_gpus} GPUs with DataParallel!&quot;)
+        model = torch.nn.DataParallel(model)
+
+    model = model.to(args.device)
+    Logger(f'LLM总参数量：{count_parameters(model) / 1e6:.3f} 百万')
+    return model, tokenizer
+
+
+if __name__ == &quot;__main__&quot;:
+    parser = argparse.ArgumentParser(description=&quot;Tiny-LLM Pretraining&quot;)
+    parser.add_argument(&quot;--out_dir&quot;, type=str, default=&quot;sft_model_215M&quot;, help=&quot;输出目录&quot;)
+    parser.add_argument(&quot;--epochs&quot;, type=int, default=1, help=&quot;训练轮数&quot;)
+    parser.add_argument(&quot;--batch_size&quot;, type=int, default=64, help=&quot;批处理大小&quot;)
+    parser.add_argument(&quot;--learning_rate&quot;, type=float, default=2e-4, help=&quot;学习率&quot;)
+    parser.add_argument(&quot;--device&quot;, type=str, default=&quot;cuda:0&quot; if torch.cuda.is_available() else &quot;cpu&quot;, help=&quot;使用的设备&quot;)
+    parser.add_argument(&quot;--dtype&quot;, type=str, default=&quot;bfloat16&quot;, help=&quot;数据类型&quot;)
+    parser.add_argument(&quot;--use_swanlab&quot;, action=&quot;store_true&quot;, help=&quot;是否使用SwanLab进行实验跟踪&quot;)
+    parser.add_argument(&quot;--num_workers&quot;, type=int, default=8, help=&quot;数据加载的工作进程数&quot;)
+    parser.add_argument(&quot;--data_path&quot;, type=str, default=&quot;./BelleGroup_sft.jsonl&quot;, help=&quot;训练数据路径&quot;)
+    parser.add_argument(&quot;--accumulation_steps&quot;, type=int, default=8, help=&quot;梯度累积步数&quot;)
+    parser.add_argument(&quot;--grad_clip&quot;, type=float, default=1.0, help=&quot;梯度裁剪阈值&quot;)
+    parser.add_argument(&quot;--warmup_iters&quot;, type=int, default=0, help=&quot;预热迭代次数&quot;)
+    parser.add_argument(&quot;--log_interval&quot;, type=int, default=100, help=&quot;日志记录间隔&quot;)
+    parser.add_argument(&quot;--save_interval&quot;, type=int, default=1000, help=&quot;模型保存间隔&quot;)
+    # 添加多卡参数
+    parser.add_argument(&quot;--gpus&quot;, type=str, default='0,1,2,3,4,5,6,7', help=&quot;逗号分隔的GPU ID (例如 '0,1,2')&quot;)
+
+    args = parser.parse_args()
+
+    # 设置可见GPU
+    if args.gpus is not None:
+        os.environ[&quot;CUDA_VISIBLE_DEVICES&quot;] = args.gpus
+        # 自动设置主设备为第一个GPU
+        if torch.cuda.is_available():
+            args.device = &quot;cuda:0&quot;
+        else:
+            args.device = &quot;cpu&quot;
+
+    # 初始化swanlab
+    if args.use_swanlab:
+        run = swanlab.init(
+            project=&quot;Happy-LLM&quot;,
+            experiment_name=&quot;SFT-215M&quot;,
+            config=args,
+        )
+
+    # 模型配置
+    lm_config = ModelConfig(
+        dim=1024,
+        n_layers=18,
+    )
+    max_seq_len = lm_config.max_seq_len
+    args.save_dir = os.path.join(args.out_dir)
+    os.makedirs(args.out_dir, exist_ok=True)
+    torch.manual_seed(42)
+    device_type = &quot;cuda&quot; if &quot;cuda&quot; in args.device else &quot;cpu&quot;
+
+    # 上下文管理器
+    ctx = nullcontext() if device_type == &quot;cpu&quot; else torch.cuda.amp.autocast()
+
+    # 初始化模型和分词器
+    model, tokenizer = init_model()
+
+    # 创建数据集和数据加载器
+    train_ds = SFTDataset(args.data_path, tokenizer, max_length=max_seq_len)
+    train_loader = DataLoader(
+        train_ds,
+        batch_size=args.batch_size,
+        pin_memory=True,
+        drop_last=False,
+        shuffle=True,
+        num_workers=args.num_workers
+    )
+
+    # 缩放器和优化器
+    scaler = torch.cuda.amp.GradScaler(enabled=(args.dtype in ['float16', 'bfloat16']))
+    optimizer = optim.AdamW(model.parameters(), lr=args.learning_rate)
+
+    # 开始训练
+    iter_per_epoch = len(train_loader)
+    for epoch in range(args.epochs):
+        train_epoch(epoch)
+</code></pre>
+<h3 id="536">5.3.6 使用模型生成文本</h3>
+<p>在模型训练完成后，会在<code>output</code>目录下生成模型文件，这个文件就是我们训练好的模型。我们可以使用以下命令生成文本。</p>
+<pre><code class="language-bash">python model_sample.py
+</code></pre>
+<p>我们来看下<code>model_sample.py</code>文件中的代码，这个文件中定义了一个<code>TextGenerator</code>类，用于生成文本。</p>
+<pre><code class="language-python">import os
+import pickle
+from contextlib import nullcontext
+import torch
+from k_model import ModelConfig, Transformer
+from transformers import AutoTokenizer, AutoModelForCausalLM
+import argparse
+
+class TextGenerator:
+    def __init__(self, 
+                 checkpoint='./base_model_215M/pretrain_1024_18_6144.pth',  # 模型检查点路径
+                 tokenizer_model_path='./tokenizer_k/',  # 分词器模型路径
+                 seed=42,  # 随机种子，确保可重复性
+                 device=None,  # 设备，优先使用 CUDA，如果没有可用的 CUDA，则使用 CPU
+                 dtype=&quot;bfloat16&quot;):  # 数据类型，默认为 float32，可以选择 float16 或 bfloat16
+        &quot;&quot;&quot;
+        初始化 TextGenerator 类，加载模型、设置设备和分词器等。
+        &quot;&quot;&quot;
+        # 模型加载配置
+        self.checkpoint = checkpoint  # 保存的模型检查点路径
+        self.tokenizer_model_path = tokenizer_model_path  # 分词器模型文件路径
+        self.seed = seed  # 随机数种子，用于生成的可重复性
+        self.device = device or ('cuda:0' if torch.cuda.is_available() else 'cpu')  # 根据硬件条件选择设备
+        self.dtype = dtype  # 模型的浮点数类型
+        self.device_type = 'cuda' if 'cuda' in self.device else 'cpu'  # 判断当前设备是否为 CUDA
+
+        # 设置随机种子，确保生成的可重复性
+        torch.manual_seed(seed)  # 设置 CPU 随机种子
+        torch.cuda.manual_seed(seed)  # 设置 CUDA 随机种子
+        torch.backends.cuda.matmul.allow_tf32 = True  # 允许 CUDA 使用 TF32 精度进行矩阵乘法运算
+        torch.backends.cudnn.allow_tf32 = True  # 允许 cuDNN 使用 TF32 精度加速
+
+        # 根据 dtype 选择适当的自动混合精度上下文
+        ptdtype = {'float32': torch.float32, 'bfloat16': torch.bfloat16, 'float16': torch.float16}[self.dtype]
+        self.ctx = nullcontext() if self.device_type == 'cpu' else torch.amp.autocast(device_type=self.device_type, dtype=ptdtype)
+
+        # 加载模型检查点文件
+        checkpoint_dict = torch.load(self.checkpoint, map_location=self.device)  # 加载模型参数 # 初始化模型参数
+        self.model = Transformer(ModelConfig(dim=1024, n_layers=18))  # 实例化 Transformer 模型
+        sunwanted_prefix = '_orig_mod.'
+        for k, v in list(checkpoint_dict.items()):
+            if k.startswith(sunwanted_prefix):
+                checkpoint_dict[k[len(sunwanted_prefix):]] = checkpoint_dict.pop(k)
+        self.model.load_state_dict(checkpoint_dict, strict=False)
+
+        # 计算模型参数量
+        num_params = sum(p.numel() for p in self.model.parameters() if p.requires_grad)
+        print(f&quot;Model has {num_params / 1e6:.3f} M parameters.&quot;)
+        # 设置模型为评估模式（evaluation mode），防止训练模式下的 dropout 等操作影响结果
+        self.model.eval()
+        # 将模型放置到正确的设备上（GPU 或 CPU）
+        self.model.to(self.device)
+        # 初始化分词器
+        self.tokenizer = AutoTokenizer.from_pretrained(self.tokenizer_model_path)  # 根据指定的路径加载分词器
+
+    def chat_template(self, prompt):
+        message = [
+            {&quot;role&quot;: &quot;system&quot;, &quot;content&quot;: &quot;你是一个AI助手，你的名字叫小明。&quot;},
+            {&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: prompt}
+        ]
+        return self.tokenizer.apply_chat_template(message, tokenize=False, add_generation_prompt=True)
+
+    def sft_sample(self, 
+               start=&quot;Hello!&quot;,  # 生成文本的起始提示词，可以是任意字符串
+               num_samples=3,  # 生成样本的数量，默认生成 3 个样本
+               max_new_tokens=256,  # 每个样本生成的最大 token 数，默认最多生成 256 个 token
+               temperature=0.7,  # 控制生成的随机性，1.0 为标准，值越大越随机
+               top_k=300):  # 保留概率最高的 top_k 个 token，限制生成时的选择范围
+        &quot;&quot;&quot;
+        根据给定的起始文本生成样本。
+
+        :param start: 生成文本的起始提示词
+        :param num_samples: 要生成的文本样本数
+        :param max_new_tokens: 每个样本生成的最大 token 数
+        :param temperature: 控制生成的随机性，值越小生成越确定，值越大生成越随机
+        :param top_k: 限制生成时选择的 token 范围
+        :return: 生成的文本样本列表
+        &quot;&quot;&quot;
+        start = self.chat_template(start)
+        # 将起始文本编码为 token id 序列
+        start_ids = self.tokenizer(start).data['input_ids']
+        # print('start_ids:', start_ids)
+        x = (torch.tensor(start_ids, dtype=torch.long, device=self.device)[None, ...])  # 将编码后的 token id 转为 PyTorch 张量
+        generated_texts = []  # 用于保存生成的文本样本
+        with torch.no_grad():  # 禁用梯度计算，提升效率
+            with self.ctx:  # 进入自动混合精度的上下文（如果是 GPU 并使用 float16 时）
+                for k in range(num_samples):  # 循环生成指定数量的样本
+                    y = self.model.generate(x, self.tokenizer.eos_token_id, max_new_tokens, temperature=temperature, top_k=top_k)  # 生成文本
+                    generated_texts.append(self.tokenizer.decode(y[0].tolist()))  # 解码生成的 token 序列为可读文本
+        return generated_texts  # 返回生成的文本样本
+
+
+    def pretrain_sample(self, 
+               start=&quot;Hello!&quot;,  # 生成文本的起始提示词，可以是任意字符串
+               num_samples=3,  # 生成样本的数量，默认生成 3 个样本
+               max_new_tokens=256,  # 每个样本生成的最大 token 数，默认最多生成 256 个 token
+               temperature=0.7,  # 控制生成的随机性，1.0 为标准，值越大越随机
+               top_k=300):  # 保留概率最高的 top_k 个 token，限制生成时的选择范围
+        &quot;&quot;&quot;
+        根据给定的起始文本生成样本。
+
+        :param start: 生成文本的起始提示词
+        :param num_samples: 要生成的文本样本数
+        :param max_new_tokens: 每个样本生成的最大 token 数
+        :param temperature: 控制生成的随机性，值越小生成越确定，值越大生成越随机
+        :param top_k: 限制生成时选择的 token 范围
+        :return: 生成的文本样本列表
+        &quot;&quot;&quot;
+        # 如果 start 是以 'FILE:' 开头，表示从文件中读取起始文本
+        if start.startswith('FILE:'):
+            with open(start[5:], 'r', encoding='utf-8') as f:
+                start = f.read()  # 读取文件内容作为起始文本
+
+        # 将起始文本编码为 token id 序列
+        start_ids = self.tokenizer(start).data['input_ids']
+        # print('start_ids:', start_ids)
+        x = (torch.tensor(start_ids, dtype=torch.long, device=self.device)[None, ...])  # 将编码后的 token id 转为 PyTorch 张量
+        # print(x.shape)
+        generated_texts = []  # 用于保存生成的文本样本
+        with torch.no_grad():  # 禁用梯度计算，提升效率
+            with self.ctx:  # 进入自动混合精度的上下文（如果是 GPU 并使用 float16 时）
+                for k in range(num_samples):  # 循环生成指定数量的样本
+                    y = self.model.generate(x, max_new_tokens=max_new_tokens, temperature=temperature, top_k=top_k)  # 生成文本
+                    generated_texts.append(self.tokenizer.decode(y[0].tolist()))  # 解码生成的 token 序列为可读文本
+
+        return generated_texts  # 返回生成的文本样本
+
+if __name__ == &quot;__main__&quot;:
+    print(&quot;------------------- Pretrain Sample ------------------- \n&quot;)
+
+    pretrain_prompt_datas = [
+        '&lt;|im_start|&gt;北京大学是',
+        '&lt;|im_start|&gt;中国矿业大学（北京）地球科学与测绘工程学院',
+    ]
+
+    generator = TextGenerator(checkpoint='./base_model_215M/pretrain_1024_18_6144.pth')  # 初始化生成器
+    for i in range(len(pretrain_prompt_datas)):
+        samples = generator.pretrain_sample(start=pretrain_prompt_datas[i], num_samples=1, max_new_tokens=120, temperature=0.75)
+        print(f&quot;\nSample {i+1}:\n{pretrain_prompt_datas[i]}{samples[0]}\n{'-'*20}&quot;)  # 打印生成的样本并用分隔线分割
+
+    print(&quot;\n ------------------- SFT Sample ------------------- \n&quot;)
+
+    sft_prompt_datas = [
+        '你好呀',
+        &quot;中国的首都是哪里？&quot;,
+        &quot;1+12等于多少？&quot;,
+        &quot;你是谁？&quot;
+    ]
+    generator = TextGenerator(checkpoint='./sft_model_215M/sft_dim1024_layers18_vocab_size6144.pth')  # 初始化生成器
+    for i in range(len(sft_prompt_datas)):
+        samples = generator.sft_sample(start=sft_prompt_datas[i], num_samples=1, max_new_tokens=128, temperature=0.6)
+        print(f&quot;\nSample {i+1}:\nQuestion: {sft_prompt_datas[i]} \nAI answer: {samples[0]}\n{'-'*20}&quot;)  # 打印生成的样本并用分隔线分割
+
+</code></pre>
+<p>最后我们来看一下模型输出的结果：</p>
+<pre><code>------------------- SFT Sample ------------------- 
+
+Model has 215.127 M parameters.
+
+Sample 1:
+Question: 你好呀 
+AI answer: 你好!有什么我可以帮你的吗?
+--------------------
+
+Sample 2:
+Question: 中国的首都是哪里？ 
+AI answer: 中国的首都是北京。
+--------------------
+
+Sample 3:
+Question: 1+1等于多少？ 
+AI answer: 1+1等于2。
+--------------------
+------------------- Pretrain Sample ------------------- 
+
+Model has 215.127 M parameters.
+
+Sample 1:
+&lt;|im_start|&gt;北京大学是中国最早建立的研究型大学之一,是我国最早设置研究生院的高校之一,是第一、二国教育委员会师资培训基地;北京大学是第一、二所国立大学,其校名与北京大学相同。
+北京大学录取标准:本科三批1万元,本科一批1万元,本科一批2000元,专科一批2000元,高中起点:非本科一批
+--------------------
+
+Sample 2:
+&lt;|im_start|&gt;中国矿业大学（北京）地球科学与测绘工程学院副教授黄河流域地质学科带头人古建平教授为大家介绍世界地质变化的概念及工作经验。
+古建平教授介绍了最近几年的植物学和地质学的基本概念,尤其是树都黄河、松涛、暗河等都有地质学工作者的身影,其中树都黄河以分布面积最大,是树都黄河中华砂岩公园的主景区。
+黄河内蒙古
+--------------------
+</code></pre>
+<p>到这里，我们的模型就训练完成了，恭喜你训练了一个属于你自己的大模型。</p>
+<blockquote>
+<p>大家在训练的时候可以将 batch 调的低一些，这样可以减少显存的占用，避免显存不足的问题。当然这样会增加训练时间，可以根据自己的显卡显存大小来调整 batch 的大小。实测 Pretrain batch 为 4 的情况下只需要 7G 显存，训练时长预计 533 小时。作者是在 8卡4090 上进行训练的，预训练一共耗时 46 小时，SFT 阶段在 BelleGroup 350万条中文指令训练 24 小时。</p>
+</blockquote>
+<p>作者也在魔搭平台上传了本章节训来的模型，如果大家的设备不足以训练大模型，大家也可以在魔搭平台下载模型进行调试和模型体验。模型下载地址如下：</p>
+<blockquote>
+<p><em>ModelScope 模型下载地址：<a href="https://www.modelscope.cn/collections/Happy-LLM-e98b91b10b684a">🤖 ModelScope</a></em>  <br />
+<em>ModelScope 创空间体验地址：<a href="https://www.modelscope.cn/studios/kmno4zx/happy_llm_215M_sft">🤖 创空间</a></em></p>
+</blockquote>
+<p><strong>参考资料</strong></p>
+<p>[1] Andrej Karpathy. (2023). <em>llama2.c: Fullstack Llama 2 LLM solution in pure C</em>. GitHub repository. https://github.com/karpathy/llama2.c  </p>
+<p>[2] Andrej Karpathy. (2023). <em>llm.c: GPT-2/GPT-3 pretraining in C/CUDA</em>. GitHub repository. https://github.com/karpathy/llm.c  </p>
+<p>[3] Hugging Face. (2023). <em>Tokenizers documentation</em>. https://huggingface.co/docs/tokenizers/index  </p>
+<p>[4] Skywork Team. (2023). <em>SkyPile-150B: A large-scale bilingual dataset</em>. Hugging Face dataset. https://huggingface.co/datasets/Skywork/SkyPile-150B  </p>
+<p>[5] BelleGroup. (2022). <em>train_3.5M_CN: Chinese dialogue dataset</em>. Hugging Face dataset. https://huggingface.co/datasets/BelleGroup/train_3.5M_CN  </p>
+<p>[6] Jingyao Gong. (2023). <em>minimind: Minimalist LLM implementation</em>. GitHub repository. https://github.com/jingyaogong/minimind  </p>
+<p>[7] Mobvoi. (2023). <em>seq-monkey-data: Llama2 training/inference data</em>. GitHub repository. https://github.com/mobvoi/seq-monkey-data</p></div>
+  <div class="pager"><a href="c05.html">← 大语言模型</a><a href="c07.html">大模型训练流程实践 →</a></div>
+  <p class="src">内容来自 <a href="https://github.com/datawhalechina/happy-llm" target="_blank">Happy-LLM（Datawhale）</a>，遵循 CC BY-NC-SA 4.0。本页由本地工具生成。</p>
+</main></div><aside class="toc-rail"><div class="toc-rail-in"><div class="toc-rail-title">本讲目录</div><ul class="toc-list"><li class="toc-h2"><a href="#51-llama2">5.1 动手实现一个 LLaMA2 大模型</a></li><li class="toc-h3"><a href="#511">5.1.1 定义超参数</a></li><li class="toc-h3"><a href="#512-rmsnorm">5.1.2 构建 RMSNorm</a></li><li class="toc-h3"><a href="#513-llama2-attention">5.1.3 构建 LLaMA2 Attention</a></li><li class="toc-h3"><a href="#514-llama2-mlp">5.1.4 构建 LLaMA2 MLP模块</a></li><li class="toc-h3"><a href="#515-llama2-decoder-layer">5.1.5 LLaMA2 Decoder Layer</a></li><li class="toc-h3"><a href="#516-llama2">5.1.6 构建 LLaMA2 模型</a></li><li class="toc-h2"><a href="#52-tokenizer">5.2 训练 Tokenizer</a></li><li class="toc-h3"><a href="#521-word-based-tokenizer">5.2.1 Word-based Tokenizer</a></li><li class="toc-h3"><a href="#522-character-based-tokenizer">5.2.2 Character-based Tokenizer</a></li><li class="toc-h3"><a href="#523-subword-tokenizer">5.2.3 Subword Tokenizer</a></li><li class="toc-h3"><a href="#524-tokenizer">5.2.4 训练一个 Tokenizer</a></li><li class="toc-h2"><a href="#53-llm">5.3 预训练一个小型LLM</a></li><li class="toc-h3"><a href="#531">5.3.1 数据下载</a></li><li class="toc-h3"><a href="#532-tokenizer">5.3.2 训练 Tokenizer</a></li><li class="toc-h3"><a href="#533-dataset">5.3.3 Dataset</a></li><li class="toc-h3"><a href="#534">5.3.4 预训练</a></li><li class="toc-h3"><a href="#535-sft">5.3.5 SFT 训练</a></li><li class="toc-h3"><a href="#536">5.3.6 使用模型生成文本</a></li></ul></div></aside></div><script>window.HAPPYLLM_SEARCH = [{"page": "c00.html", "title": "学习与环境准备", "part": "准备", "brief": "分章依赖、硬件建议、Python 环境与各章实践入口。先读这一页再动手。", "headings": [{"id": "1", "name": "1. 阅读与实践建议", "level": 2}, {"id": "2", "name": "2. 分章环境说明", "level": 2}, {"id": "3", "name": "3. 通用准备步骤", "level": 2}, {"id": "4", "name": "4. 第六章快速开始", "level": 2}, {"id": "5", "name": "5. 第八章快速开始", "level": 2}, {"id": "51", "name": "5.1 创建独立环境", "level": 3}, {"id": "52", "name": "5.2 登录并验证连接", "level": 3}, {"id": "53", "name": "5.3 推荐实践顺序", "level": 3}, {"id": "6", "name": "6. 常见问题", "level": 2}, {"id": "61", "name": "6.1 为什么不提供统一的根目录依赖？", "level": 3}, {"id": "62-gpu", "name": "6.2 没有多卡 GPU 是否还能学习第六章？", "level": 3}, {"id": "63-gpu", "name": "6.3 第八章是否需要本地 GPU？", "level": 3}, {"id": "64", "name": "6.4 从哪一章开始动手最合适？", "level": 3}]}, {"page": "c01.html", "title": "前言：为什么写这本书", "part": "准备", "brief": "Happy-LLM 的缘起、读者画像，以及“原理 + 动手”的学习方法。", "headings": [{"id": "_1", "name": "写给读者的建议", "level": 2}]}, {"page": "c02.html", "title": "NLP 基础概念", "part": "基础", "brief": "NLP 是什么、发展史、核心任务，以及从词袋到子词的文本表示演进。", "headings": [{"id": "11-nlp", "name": "1.1 什么是 NLP", "level": 2}, {"id": "12-nlp", "name": "1.2 NLP 发展历程", "level": 2}, {"id": "1940-1960", "name": "早期探索（1940年代 - 1960年代）", "level": 3}, {"id": "1970-1990", "name": "符号主义与统计方法（1970年代 - 1990年代）", "level": 3}, {"id": "2000", "name": "机器学习与深度学习（2000年代至今）", "level": 3}, {"id": "13-nlp", "name": "1.3 NLP 任务", "level": 2}, {"id": "131", "name": "1.3.1 中文分词", "level": 3}, {"id": "132", "name": "1.3.2 子词切分", "level": 3}, {"id": "133", "name": "1.3.3 词性标注", "level": 3}, {"id": "134", "name": "1.3.4 文本分类", "level": 3}, {"id": "135", "name": "1.3.5 实体识别", "level": 3}, {"id": "136", "name": "1.3.6 关系抽取", "level": 3}, {"id": "137", "name": "1.3.7 文本摘要", "level": 3}, {"id": "138", "name": "1.3.8 机器翻译", "level": 3}, {"id": "139", "name": "1.3.9 自动问答", "level": 3}, {"id": "14", "name": "1.4 文本表示的发展历程", "level": 2}, {"id": "141", "name": "1.4.1 词向量", "level": 3}, {"id": "142", "name": "1.4.2 语言模型", "level": 3}, {"id": "143-word2vec", "name": "1.4.3 Word2Vec", "level": 3}, {"id": "144-elmo", "name": "1.4.4 ELMo", "level": 3}, {"id": "_1", "name": "参考文献", "level": 2}]}, {"page": "c03.html", "title": "Transformer 架构", "part": "基础", "brief": "注意力机制、Self-Attention、位置编码与 Encoder-Decoder，手写一个 Transformer。", "headings": [{"id": "21", "name": "2.1 注意力机制", "level": 2}, {"id": "211", "name": "2.1.1 什么是注意力机制", "level": 3}, {"id": "212", "name": "2.1.2 深入理解注意力机制", "level": 3}, {"id": "213", "name": "2.1.3 注意力机制的实现", "level": 3}, {"id": "214", "name": "2.1.4 自注意力", "level": 3}, {"id": "215", "name": "2.1.5 掩码自注意力", "level": 3}, {"id": "216", "name": "2.1.6 多头注意力", "level": 3}, {"id": "22-encoder-decoder", "name": "2.2 Encoder-Decoder", "level": 2}, {"id": "221-seq2seq", "name": "2.2.1 Seq2Seq 模型", "level": 3}, {"id": "222", "name": "2.2.2 前馈神经网络", "level": 3}, {"id": "223", "name": "2.2.3 层归一化", "level": 3}, {"id": "224", "name": "2.2.4 残差连接", "level": 3}, {"id": "225-encoder", "name": "2.2.5 Encoder", "level": 3}, {"id": "226-decoder", "name": "2.2.6 Decoder", "level": 3}, {"id": "23-transformer", "name": "2.3 搭建一个 Transformer", "level": 2}, {"id": "231-embedding", "name": "2.3.1 Embedding 层", "level": 3}, {"id": "232", "name": "2.3.2 位置编码", "level": 3}, {"id": "233-transformer", "name": "2.3.3 一个完整的 Transformer", "level": 3}]}, {"page": "c04.html", "title": "预训练语言模型", "part": "基础", "brief": "Encoder-only、Encoder-Decoder、Decoder-only 三条技术路线与代表模型。", "headings": [{"id": "31-encoder-only-plm", "name": "3.1 Encoder-only PLM", "level": 2}, {"id": "311-bert", "name": "3.1.1 BERT", "level": 3}, {"id": "312-roberta", "name": "3.1.2 RoBERTa", "level": 3}, {"id": "313-albert", "name": "3.1.3 ALBERT", "level": 3}, {"id": "32-encoder-decoder-plm", "name": "3.2 Encoder-Decoder PLM", "level": 2}, {"id": "321-t5", "name": "3.2.1 T5", "level": 3}, {"id": "33-decoder-only-plm", "name": "3.3 Decoder-Only PLM", "level": 2}, {"id": "331-gpt", "name": "3.3.1 GPT", "level": 3}, {"id": "332-llama", "name": "3.3.2 LLaMA", "level": 3}, {"id": "333-glm", "name": "3.3.3 GLM", "level": 3}]}, {"page": "c05.html", "title": "大语言模型", "part": "基础", "brief": "LLM 的定义、训练策略、涌现能力与 Scaling Law。", "headings": [{"id": "41-llm", "name": "4.1 什么是 LLM", "level": 2}, {"id": "411-llm", "name": "4.1.1 LLM 的定义", "level": 3}, {"id": "412-llm", "name": "4.1.2 LLM 的能力", "level": 3}, {"id": "413-llm", "name": "4.1.3 LLM 的特点", "level": 3}, {"id": "42-llm", "name": "4.2 如何训练一个 LLM", "level": 2}, {"id": "421-pretrain", "name": "4.2.1 Pretrain", "level": 3}, {"id": "422-sft", "name": "4.2.2 SFT", "level": 3}, {"id": "423-rlhf", "name": "4.2.3 RLHF", "level": 3}]}, {"page": "c06.html", "title": "动手搭建大模型（LLaMA2）", "part": "实战", "brief": "从 RMSNorm、RoPE、Attention 到完整 LLaMA2，训练 Tokenizer 并预训练 215M 小模型。", "headings": [{"id": "51-llama2", "name": "5.1 动手实现一个 LLaMA2 大模型", "level": 2}, {"id": "511", "name": "5.1.1 定义超参数", "level": 3}, {"id": "512-rmsnorm", "name": "5.1.2 构建 RMSNorm", "level": 3}, {"id": "513-llama2-attention", "name": "5.1.3 构建 LLaMA2 Attention", "level": 3}, {"id": "514-llama2-mlp", "name": "5.1.4 构建 LLaMA2 MLP模块", "level": 3}, {"id": "515-llama2-decoder-layer", "name": "5.1.5 LLaMA2 Decoder Layer", "level": 3}, {"id": "516-llama2", "name": "5.1.6 构建 LLaMA2 模型", "level": 3}, {"id": "52-tokenizer", "name": "5.2 训练 Tokenizer", "level": 2}, {"id": "521-word-based-tokenizer", "name": "5.2.1 Word-based Tokenizer", "level": 3}, {"id": "522-character-based-tokenizer", "name": "5.2.2 Character-based Tokenizer", "level": 3}, {"id": "523-subword-tokenizer", "name": "5.2.3 Subword Tokenizer", "level": 3}, {"id": "524-tokenizer", "name": "5.2.4 训练一个 Tokenizer", "level": 3}, {"id": "53-llm", "name": "5.3 预训练一个小型LLM", "level": 2}, {"id": "531", "name": "5.3.1 数据下载", "level": 3}, {"id": "532-tokenizer", "name": "5.3.2 训练 Tokenizer", "level": 3}, {"id": "533-dataset", "name": "5.3.3 Dataset", "level": 3}, {"id": "534", "name": "5.3.4 预训练", "level": 3}, {"id": "535-sft", "name": "5.3.5 SFT 训练", "level": 3}, {"id": "536", "name": "5.3.6 使用模型生成文本", "level": 3}]}, {"page": "c07.html", "title": "大模型训练流程实践", "part": "实战", "brief": "Transformers、Trainer、DeepSpeed、SFT、LoRA/QLoRA 的完整训练链路。", "headings": [{"id": "61", "name": "6.1 模型预训练", "level": 2}, {"id": "611", "name": "6.1.1 框架介绍", "level": 3}, {"id": "612-llm", "name": "6.1.2 初始化 LLM", "level": 3}, {"id": "613", "name": "6.1.3 预训练数据处理", "level": 3}, {"id": "614-trainer", "name": "6.1.4 使用 Trainer 进行训练", "level": 3}, {"id": "615-deepspeed", "name": "6.1.5 使用 DeepSpeed 实现分布式训练", "level": 3}, {"id": "62", "name": "6.2 模型有监督微调", "level": 2}, {"id": "621-pretrain-vs-sft", "name": "6.2.1 Pretrain VS SFT", "level": 3}, {"id": "622", "name": "6.2.2 微调数据处理", "level": 3}, {"id": "63", "name": "6.3 高效微调", "level": 2}, {"id": "631", "name": "6.3.1 高效微调方案", "level": 3}, {"id": "632-lora", "name": "6.3.2 LoRA 微调", "level": 3}, {"id": "633-lora", "name": "6.3.3 LoRA 微调的原理", "level": 3}, {"id": "634-lora", "name": "6.3.4 LoRA 的代码实现", "level": 3}, {"id": "635-peft-lora", "name": "6.3.5 使用 peft 实现 LoRA 微调", "level": 3}, {"id": "64", "name": "6.4 偏好对齐", "level": 2}, {"id": "641", "name": "6.4.1 为什么需要偏好对齐", "level": 3}, {"id": "642", "name": "6.4.2 主流方法概览", "level": 3}, {"id": "643", "name": "6.4.3 与本章前文的衔接", "level": 3}, {"id": "644", "name": "6.4.4 学习与实践建议", "level": 3}]}, {"page": "c08.html", "title": "第六章实践说明", "part": "实战", "brief": "第 6 章代码入口、推荐顺序、环境建议与“先调通再扩大规模”的调试策略。", "headings": [{"id": "1", "name": "1. 本章包含什么", "level": 2}, {"id": "2", "name": "2. 推荐学习顺序", "level": 2}, {"id": "3", "name": "3. 代码入口", "level": 2}, {"id": "4", "name": "4. 环境建议", "level": 2}, {"id": "5", "name": "5. 实践建议", "level": 2}, {"id": "51", "name": "5.1 先调通路径，再扩大规模", "level": 3}, {"id": "52", "name": "5.2 先看懂数据，再启动训练", "level": 3}, {"id": "53", "name": "5.3 将偏好对齐作为进阶主题", "level": 3}]}, {"page": "c09.html", "title": "偏好对齐专题（选读）", "part": "实战", "brief": "RLHF、奖励模型与 DPO 的路线图；适合完成第 6 章后继续深入。", "headings": [{"id": "641", "name": "6.4.1 强化学习的基本原理", "level": 2}, {"id": "642", "name": "6.4.2 强化学习的目标", "level": 2}, {"id": "643", "name": "6.4.3 奖励模型", "level": 2}, {"id": "644", "name": "6.4.4 数据集构建", "level": 2}, {"id": "722", "name": "7.2.2 奖励模型训练", "level": 2}]}, {"page": "c10.html", "title": "大模型应用：评测、RAG、Agent", "part": "实战", "brief": "模型评测、检索增强生成（RAG）与智能体（Agent）工具调用。", "headings": [{"id": "71-llm", "name": "7.1 LLM 的评测", "level": 2}, {"id": "711-llm", "name": "7.1.1 LLM 的评测数据集", "level": 3}, {"id": "712", "name": "7.1.2 主流的评测榜单", "level": 3}, {"id": "713", "name": "7.1.3 特定的评测榜单", "level": 3}, {"id": "72-rag", "name": "7.2 RAG", "level": 2}, {"id": "721-rag", "name": "7.2.1 RAG 的基本原理", "level": 3}, {"id": "722-rag", "name": "7.2.2 搭建一个 RAG 框架", "level": 3}, {"id": "73-agent", "name": "7.3 Agent", "level": 2}, {"id": "731-llm-agent", "name": "7.3.1 什么是 LLM Agent？", "level": 3}, {"id": "732-llm-agent", "name": "7.3.2 LLM Agent 的类型", "level": 3}, {"id": "733-tiny-agent", "name": "7.3.3 动手构造一个 Tiny-Agent", "level": 3}]}, {"page": "c11.html", "title": "大模型强化学习（Agentic RL）", "part": "进阶", "brief": "GRPO、OPD、Search-R1、ReTool，以及基于 PyTRIO 的训练实践。", "headings": [{"id": "81-grpo", "name": "8.1 GRPO", "level": 2}, {"id": "811", "name": "8.1.1 从语言模型到强化学习策略", "level": 3}, {"id": "812-ppo-grpo", "name": "8.1.2 从 PPO 到 GRPO", "level": 3}, {"id": "813", "name": "8.1.3 奖励与可验证强化学习", "level": 3}, {"id": "814", "name": "8.1.4 策略比率与更新损失", "level": 3}, {"id": "815-grpo", "name": "8.1.5 从头实现同步版 GRPO", "level": 3}, {"id": "816", "name": "8.1.6 运行同步版与异步版", "level": 3}, {"id": "82-on-policy-distillation", "name": "8.2 On-Policy Distillation", "level": 2}, {"id": "821-on-policy-distillation", "name": "8.2.1 从离线蒸馏到 On-Policy Distillation", "level": 3}, {"id": "822-reverse-kl-token", "name": "8.2.2 Reverse KL 与逐 token 训练信号", "level": 3}, {"id": "823-teacher-student", "name": "8.2.3 Teacher 必须评价同一条 Student 轨迹", "level": 3}, {"id": "824-opd", "name": "8.2.4 从头实现同步版 OPD", "level": 3}, {"id": "825", "name": "8.2.5 运行同步版与异步版", "level": 3}, {"id": "83-search-r1", "name": "8.3 Search-R1", "level": 2}, {"id": "831", "name": "8.3.1 从固定检索到自主搜索", "level": 3}, {"id": "832-observation", "name": "8.3.2 搜索后端怎样变成环境 observation", "level": 3}, {"id": "833-rollout", "name": "8.3.3 多轮 rollout 状态机", "level": 3}, {"id": "834-token", "name": "8.3.4 工具协议与 token 连续性", "level": 3}, {"id": "835-reward-observation-mask", "name": "8.3.5 Reward、组内优势与 observation mask", "level": 3}, {"id": "836-pytrio-datum", "name": "8.3.6 构造多轮 PyTRIO Datum", "level": 3}, {"id": "837-rollout", "name": "8.3.7 从 rollout 到一次参数更新", "level": 3}, {"id": "838", "name": "8.3.8 运行、评测与实验边界", "level": 3}, {"id": "84-retool", "name": "8.4 ReTool", "level": 2}, {"id": "841", "name": "8.4.1 从工具调用格式到工具使用策略", "level": 3}, {"id": "842-cold-start", "name": "8.4.2 Cold-start、训练数据与工具协议", "level": 3}, {"id": "843-token", "name": "8.4.3 执行结果怎样接回真实 token 轨迹", "level": 3}, {"id": "844-outcome-reward-interpreter-feedback-mask", "name": "8.4.4 Outcome reward 与 interpreter feedback mask", "level": 3}, {"id": "845", "name": "8.4.5 代码执行环境与安全边界", "level": 3}, {"id": "846-rollout", "name": "8.4.6 多轮代码 rollout 怎样推进", "level": 3}, {"id": "847-pytrio-retool", "name": "8.4.7 使用 PyTRIO 训练 ReTool", "level": 3}, {"id": "848-retool", "name": "8.4.8 运行与评测 ReTool", "level": 3}, {"id": "_1", "name": "本章小结", "level": 2}, {"id": "_2", "name": "参考资料", "level": 2}]}, {"page": "c12.html", "title": "毕业项目与课程复盘", "part": "收尾", "brief": "把前面学到的内容串成一个可展示的项目，并完成课程复盘。", "headings": [{"id": "1", "name": "1. 项目怎么选", "level": 2}, {"id": "2", "name": "2. 交付物", "level": 2}, {"id": "3", "name": "3. 验收标准", "level": 2}, {"id": "4", "name": "4. 课程复盘", "level": 2}]}, {"page": "c13.html", "title": "12 周学习计划", "part": "附录", "brief": "每周读什么、跑什么、记什么；含环境准备、轻重两条路线与常见问题。", "headings": [{"id": "0", "name": "0. 先看这里：这门课怎么用", "level": 2}, {"id": "_1", "name": "三种入口，各管一件事", "level": 3}, {"id": "_2", "name": "每天开始学习", "level": 3}, {"id": "_3", "name": "每讲固定四步", "level": 3}, {"id": "1", "name": "1. 课程定位与先修", "level": 2}, {"id": "_4", "name": "适合谁", "level": 3}, {"id": "_5", "name": "先修补什么", "level": 3}, {"id": "_6", "name": "时间预算", "level": 3}, {"id": "2-0", "name": "2. 环境准备（第 0 周）", "level": 2}, {"id": "21", "name": "2.1 最低可用环境", "level": 3}, {"id": "22", "name": "2.2 按章安装", "level": 3}, {"id": "23-0", "name": "2.3 第 0 周检查清单", "level": 3}, {"id": "24", "name": "2.4 模型与数据下载", "level": 3}, {"id": "3-12", "name": "3. 12 周排期", "level": 2}, {"id": "0_1", "name": "第 0 周：准备", "level": 3}, {"id": "1-nlp", "name": "第 1 周：NLP 基础", "level": 3}, {"id": "2-transformer", "name": "第 2 周：Transformer", "level": 3}, {"id": "3", "name": "第 3 周：预训练语言模型", "level": 3}, {"id": "4", "name": "第 4 周：大语言模型", "level": 3}, {"id": "5-llama2", "name": "第 5 周：手写 LLaMA2（上）", "level": 3}, {"id": "6-llama2", "name": "第 6 周：手写 LLaMA2（下）", "level": 3}, {"id": "7-sft", "name": "第 7 周：训练框架与 SFT", "level": 3}, {"id": "8-peft", "name": "第 8 周：PEFT 与偏好对齐", "level": 3}, {"id": "9-rag-agent", "name": "第 9 周：应用层（评测 / RAG / Agent）", "level": 3}, {"id": "10-agentic-rl", "name": "第 10 周：Agentic RL（上）", "level": 3}, {"id": "11-agentic-rl", "name": "第 11 周：Agentic RL（下）", "level": 3}, {"id": "12", "name": "第 12 周：毕业项目与复盘", "level": 3}, {"id": "4-gpu", "name": "4. 两条路线：没 GPU 也能学", "level": 2}, {"id": "cpu-trio", "name": "轻量路径（CPU / 核显 / 无 TRIO）", "level": 3}, {"id": "gpu", "name": "完整路径（单卡 / 多卡 GPU）", "level": 3}, {"id": "5", "name": "5. 笔记与自测", "level": 2}, {"id": "_7", "name": "笔记模板", "level": 3}, {"id": "_8", "name": "自测", "level": 3}, {"id": "10", "name": "每周复盘（10 分钟）", "level": 3}, {"id": "6", "name": "6. 毕业项目", "level": 2}, {"id": "7", "name": "7. 常见问题", "level": 2}, {"id": "q1", "name": "Q1：必须按顺序学吗？", "level": 3}, {"id": "q2-gpu", "name": "Q2：没有 GPU 能学吗？", "level": 3}, {"id": "q3", "name": "Q3：数学不好怎么办？", "level": 3}, {"id": "q4", "name": "Q4：代码跑不通怎么办？", "level": 3}, {"id": "q5-8", "name": "Q5：第 8 章一定要学吗？", "level": 3}, {"id": "q6", "name": "Q6：学完能做什么？", "level": 3}, {"id": "8", "name": "8. 全量状态表（本地新增文件）", "level": 2}, {"id": "_9", "name": "重新生成课本", "level": 3}, {"id": "_10", "name": "更新上游课程", "level": 3}]}, {"page": "c14.html", "title": "分章自测清单", "part": "附录", "brief": "每章 5–6 个问题，合上书自测；说不清就回到对应小节。", "headings": [{"id": "1-nlp", "name": "第 1 章 · NLP 基础概念", "level": 2}, {"id": "2-transformer", "name": "第 2 章 · Transformer 架构", "level": 2}, {"id": "3", "name": "第 3 章 · 预训练语言模型", "level": 2}, {"id": "4", "name": "第 4 章 · 大语言模型", "level": 2}, {"id": "5", "name": "第 5 章 · 动手搭建大模型", "level": 2}, {"id": "6", "name": "第 6 章 · 大模型训练流程实践", "level": 2}, {"id": "7", "name": "第 7 章 · 大模型应用", "level": 2}, {"id": "8-agentic-rl", "name": "第 8 章 · 大模型强化学习（Agentic RL）", "level": 2}, {"id": "_1", "name": "拓展阅读（选做）", "level": 2}]}, {"page": "cx1.html", "title": "为什么微调 0.6B 的小模型", "part": "拓展阅读", "brief": "大模型已经很强，小模型微调的价值在哪里。", "headings": [{"id": "_1", "name": "微调模型的需求性", "level": 2}, {"id": "_2", "name": "配置环境 下载数据", "level": 2}, {"id": "_3", "name": "处理数据", "level": 2}, {"id": "_4", "name": "加载模型", "level": 2}, {"id": "lora-config", "name": "Lora Config", "level": 2}, {"id": "training-arguments", "name": "Training Arguments", "level": 2}, {"id": "swanlab", "name": "SwanLab 简介", "level": 2}, {"id": "_5", "name": "测试文本", "level": 2}]}, {"page": "cx2.html", "title": "Transformer 整体模块设计解读", "part": "拓展阅读", "brief": "从模块设计角度再看一遍 Transformer。", "headings": [{"id": "encoder-decoder", "name": "从经典架构开始：Encoder-Decoder结构", "level": 2}, {"id": "positional-encoding", "name": "Positional Encoding：位置编码设计", "level": 2}, {"id": "_1", "name": "位置编码的设计原则", "level": 3}, {"id": "_2", "name": "三角函数编码", "level": 3}, {"id": "_3", "name": "位置信息的传递机制", "level": 3}, {"id": "pytorchapitransformer", "name": "从PyTorch源码API来理解transformer的架构设计", "level": 2}, {"id": "transformer", "name": "顶层Transformer类的设计", "level": 3}, {"id": "_4", "name": "模块化设计", "level": 3}, {"id": "forward", "name": "Forward函数：编排计算流程", "level": 3}, {"id": "mask", "name": "因果掩码mask", "level": 3}, {"id": "transformer_1", "name": "Transformer框架", "level": 3}, {"id": "encoder", "name": "Encoder编码器层", "level": 2}, {"id": "_5", "name": "多头注意力的设计", "level": 3}, {"id": "_6", "name": "前馈神经网络", "level": 3}, {"id": "encoder_1", "name": "Encoder编码器层的组件实例化", "level": 3}, {"id": "encoderforward", "name": "Encoder编码器前向传播forward: 编排计算流程", "level": 3}, {"id": "encoder_2", "name": "Encoder编码器的串联", "level": 3}, {"id": "decoder", "name": "Decoder解码器", "level": 2}, {"id": "decoder_1", "name": "Decoder解码器两种注意力机制的区别", "level": 3}, {"id": "decoderforward", "name": "Decoder解码器forward：编排流程", "level": 3}, {"id": "_7", "name": "注意力机制的核心计算", "level": 2}, {"id": "_8", "name": "注意力机制的直观理解", "level": 3}, {"id": "scaled-dot-product-attention", "name": "Scaled Dot-Product Attention", "level": 3}, {"id": "_9", "name": "注意力计算的代码实现", "level": 3}]}, {"page": "cx3.html", "title": "文本数据处理详解", "part": "拓展阅读", "brief": "预训练语料从原始文本到训练样本的完整处理流程。", "headings": [{"id": "1", "name": "1.理解词嵌入", "level": 2}, {"id": "2", "name": "2.分词", "level": 2}, {"id": "3id", "name": "3.将标记转换为标记ID", "level": 2}, {"id": "4", "name": "4.添加特殊上下文标记", "level": 2}, {"id": "5", "name": "5.字节对编码", "level": 2}, {"id": "6", "name": "6.使用滑动窗口进行数据采样", "level": 2}, {"id": "7", "name": "7.创建词嵌入", "level": 2}, {"id": "8", "name": "8.编码词位置", "level": 2}, {"id": "_1", "name": "贡献者主页", "level": 2}]}, {"page": "cx4.html", "title": "Qwen3-VL：超小中文多模态模型的拼接微调", "part": "拓展阅读", "brief": "多模态模型拼接微调的工程实践。", "headings": [{"id": "_1", "name": "摘要", "level": 2}, {"id": "_2", "name": "目录", "level": 2}, {"id": "smolvlm2", "name": "SmolVLM2的背景知识", "level": 2}, {"id": "_3", "name": "模型拼接和微调思路简介", "level": 2}, {"id": "_4", "name": "模型拼接实现和关键代码讲解", "level": 2}, {"id": "smolvlm2tokenizers", "name": "第一处改动：SmolVLM2的Tokenizers部分", "level": 3}, {"id": "smolvlm2smollm2qwen3-06b", "name": "第二处改动：替换SmolVLM2的SmolLM2模型为Qwen3-0.6B", "level": 3}, {"id": "_5", "name": "第三处改动：构建和替换特征映射层", "level": 3}, {"id": "_6", "name": "微调数据集构建", "level": 2}, {"id": "_7", "name": "微调方法与代码实现", "level": 2}, {"id": "_8", "name": "冻结模型参数微调", "level": 3}, {"id": "_9", "name": "文本长度，损失掩码和截断策略", "level": 3}, {"id": "_10", "name": "微调超参数设置", "level": 3}, {"id": "_11", "name": "训练环境", "level": 3}, {"id": "_12", "name": "训练代码实现", "level": 3}, {"id": "_13", "name": "微调训练&结果展示", "level": 2}, {"id": "_14", "name": "环境安装与微调代码执行", "level": 3}, {"id": "_15", "name": "小批量微调训练", "level": 3}, {"id": "_16", "name": "完整微调训练结果展示", "level": 3}, {"id": "_17", "name": "模型推理与效果分析", "level": 3}, {"id": "_18", "name": "代码及数据集链接汇总", "level": 2}, {"id": "_19", "name": "参考资料", "level": 2}]}, {"page": "cx5.html", "title": "S1：Thinking Budget with vLLM", "part": "拓展阅读", "brief": "用 vLLM 控制推理时的思考预算。", "headings": [{"id": "_1", "name": "代码实现", "level": 2}, {"id": "_2", "name": "结果分析", "level": 2}]}, {"page": "cx6.html", "title": "CDDRS：细粒度语义增强的 RAG 检索", "part": "拓展阅读", "brief": "用细粒度语义信息改进 RAG 检索。", "headings": [{"id": "_1", "name": "项目动机", "level": 2}, {"id": "_2", "name": "前置实现", "level": 2}, {"id": "1-llm", "name": "1. 实现 LLM 模块", "level": 3}, {"id": "2-embedding", "name": "2. 实现 Embedding 模块", "level": 3}, {"id": "3", "name": "3. 实现文档预处理模块", "level": 3}, {"id": "_3", "name": "核心实现", "level": 2}, {"id": "_4", "name": "动态语义知识分块", "level": 3}, {"id": "_5", "name": "建筑文档审查系统", "level": 3}, {"id": "_18", "name": "实际应用示例", "level": 2}, {"id": "_19", "name": "扩展性说明", "level": 2}, {"id": "_20", "name": "写在最后", "level": 2}, {"id": "_21", "name": "致谢", "level": 2}, {"id": "_22", "name": "源码获取", "level": 2}, {"id": "_23", "name": "引用", "level": 2}]}, {"page": "cx7.html", "title": "大模型生成 Token 的方式", "part": "拓展阅读", "brief": "贪心、采样、Beam Search 等解码策略。", "headings": [{"id": "greedy-decoding", "name": "贪婪解码（Greedy Decoding）", "level": 2}, {"id": "_1", "name": "原理说明", "level": 3}, {"id": "_2", "name": "代码实现", "level": 3}, {"id": "_3", "name": "使用示例", "level": 3}, {"id": "_4", "name": "优缺点分析", "level": 3}, {"id": "_5", "name": "典型例子", "level": 3}, {"id": "_6", "name": "使用场景", "level": 3}, {"id": "sampling-decoding", "name": "采样解码（Sampling Decoding）", "level": 2}, {"id": "_7", "name": "原理说明", "level": 3}, {"id": "_8", "name": "关键参数", "level": 3}, {"id": "_9", "name": "代码实现", "level": 3}, {"id": "_10", "name": "使用示例", "level": 3}, {"id": "_11", "name": "温度参数详解", "level": 3}, {"id": "top-k", "name": "Top-k机制详解", "level": 3}, {"id": "_12", "name": "优缺点分析", "level": 3}, {"id": "_13", "name": "使用场景", "level": 3}, {"id": "beam-search", "name": "束搜索（Beam Search）", "level": 2}, {"id": "_14", "name": "原理说明", "level": 3}, {"id": "_15", "name": "关键概念", "level": 3}, {"id": "_17", "name": "代码实现", "level": 3}, {"id": "_18", "name": "束搜索过程示例", "level": 3}, {"id": "_19", "name": "使用示例", "level": 3}, {"id": "_20", "name": "优缺点分析", "level": 3}, {"id": "_21", "name": "束宽度选择建议", "level": 3}, {"id": "_22", "name": "使用场景", "level": 3}, {"id": "assisted-decoding", "name": "辅助模型投机解码（Assisted Decoding）", "level": 2}, {"id": "_23", "name": "原理说明", "level": 3}, {"id": "_24", "name": "工作流程", "level": 3}, {"id": "_25", "name": "关键优势", "level": 3}, {"id": "_26", "name": "具体例子对比", "level": 3}, {"id": "_27", "name": "技术实现要点", "level": 3}, {"id": "_28", "name": "总结", "level": 3}]}]; window.HAPPYLLM_CORE = ["00", "01", "02", "03", "04", "05", "06", "07", "08", "10", "11", "12"];</script><script>
+const SEARCH = window.HAPPYLLM_SEARCH || [];
+const CORE = window.HAPPYLLM_CORE || [];
+const input = document.getElementById("searchInput");
+const box = document.getElementById("searchResults");
+function esc(s){
+  return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function renderSearch(q){
+  if(!input || !box) return;
+  q = q.trim();
+  if(!q){ box.hidden = true; box.innerHTML = ""; return; }
+  const hits = [];
+  for(const ch of SEARCH){
+    if(ch.title.includes(q) || (ch.brief||"").includes(q)){
+      hits.push({href:ch.page, title:ch.title, meta:ch.part + " · 章节"});
+    }
+    for(const h of (ch.headings || [])){
+      if(h.name.includes(q)){
+        hits.push({href:ch.page + "#" + h.id, title:h.name, meta:ch.title});
+      }
+      if(hits.length >= 18) break;
+    }
+    if(hits.length >= 18) break;
+  }
+  box.innerHTML = hits.length
+    ? hits.slice(0, 14).map(h => `<a class="search-hit" href="${esc(h.href)}"><span class="hit-title">${esc(h.title)}</span><span class="hit-meta">${esc(h.meta)}</span></a>`).join("")
+    : '<div class="search-empty">没有找到，换个关键词？</div>';
+  box.hidden = false;
+}
+if(input && box){
+  input.addEventListener("input", e => renderSearch(e.target.value));
+  input.addEventListener("keydown", e => {
+    if(e.key === "Escape"){ box.hidden = true; input.blur(); }
+    if(e.key === "Enter"){
+      const a = box.querySelector("a");
+      if(a){ location.href = a.getAttribute("href"); }
+    }
+  });
+  document.addEventListener("click", e => {
+    if(!e.target.closest(".search-wrap")) box.hidden = true;
+  });
+}
+</script><script>
+const LS_KEY="happyllm-progress-v1";
+let lastProgress="";
+try{
+  const wm=window.name||"";
+  if(wm.startsWith("happyllm-progress:")) lastProgress=wm.slice("happyllm-progress:".length);
+}catch(e){}
+try{
+  const hp=new URLSearchParams(location.hash.replace(/^#/,"")).get("p");
+  if(hp) lastProgress=hp;
+}catch(e){}
+function rememberProgress(){
+  try{ window.name="happyllm-progress:"+lastProgress; }catch(e){}
+}
+function progressHash(){ return lastProgress ? "#p="+lastProgress : ""; }
+function loadDone(){
+  let ids=[];
+  let h="";
+  try{ h=new URLSearchParams(location.hash.replace(/^#/,"")).get("p")||""; }catch(e){}
+  if(!h) h=lastProgress;
+  if(h) ids=h.split(",").filter(Boolean);
+  else { try{ ids=JSON.parse(localStorage.getItem(LS_KEY)||"[]"); }catch(e){ ids=[]; } }
+  return new Set(ids);
+}
+function saveDone(done){
+  const arr=[...done];
+  lastProgress=arr.join(",");
+  rememberProgress();
+  try{ localStorage.setItem(LS_KEY,JSON.stringify(arr)); }catch(e){}
+  const hash=arr.length?"#p="+arr.join(","):"#";
+  try{ history.replaceState(null,"",hash); }catch(e){ location.hash=hash; }
+}
+window.addEventListener("hashchange",()=>{
+  try{
+    const p=new URLSearchParams(location.hash.replace(/^#/,"")).get("p");
+    if(p!==null){ lastProgress=p; rememberProgress(); }
+  }catch(e){}
+});
+function paintProgress(){
+  const core=window.HAPPYLLM_CORE||[];
+  const done=loadDone();
+  const n=core.length,k=core.filter(i=>done.has(i)).length;
+  const pct=n?k/n*100:0;
+  const sideCount=document.getElementById("sideCount");
+  if(sideCount) sideCount.textContent=`${k} / ${n}`;
+  const topProgress=document.getElementById("topProgress");
+  if(topProgress) topProgress.textContent=`${k} / ${n}`;
+  const cnt=document.getElementById("cnt");
+  if(cnt) cnt.textContent=`已学 ${k} / ${n}`;
+  ["sideFill","fill"].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el) el.style.width=pct+"%";
+  });
+}
+function goNextUnread(){
+  const core=window.HAPPYLLM_CORE||[];
+  const done=loadDone();
+  const next=core.find(id=>!done.has(id)) || core[core.length-1];
+  if(next) location.href="c"+next+".html"+progressHash();
+}
+document.addEventListener("click",function(e){
+  const a=e.target.closest("a[href]");
+  if(!a) return;
+  rememberProgress();
+  const href=a.getAttribute("href");
+  if(!href || href.startsWith("http") || href.startsWith("#") || href.startsWith("assets/")) return;
+  const ph=progressHash();
+  if(ph && !href.includes("#")) a.setAttribute("href",href+ph);
+});
+document.getElementById("continueBtn")?.addEventListener("click", goNextUnread);
+const menuBtn=document.getElementById("menuBtn");
+const overlay=document.getElementById("sideOverlay");
+function closeNav(){ document.body.classList.remove("nav-open"); }
+function openNav(){
+  document.body.classList.add("nav-open");
+  requestAnimationFrame(()=>{
+    const a=document.querySelector(".nav-item.active");
+    if(a) a.scrollIntoView({block:"center"});
+  });
+}
+menuBtn?.addEventListener("click",()=>{
+  if(document.body.classList.contains("nav-open")) closeNav(); else openNav();
+});
+overlay?.addEventListener("click",closeNav);
+document.querySelectorAll(".nav-item").forEach(a=>a.addEventListener("click",closeNav));
+if(window.matchMedia("(min-width: 981px)").matches){
+  const activeNav=document.querySelector(".nav-item.active");
+  if(activeNav) requestAnimationFrame(()=>activeNav.scrollIntoView({block:"center"}));
+}
+const spyHeads=[...document.querySelectorAll(".article-body h2[id], .article-body h3[id]")];
+if(spyHeads.length && "IntersectionObserver" in window){
+  const links=new Map([...document.querySelectorAll(".toc-list a")].map(a=>[a.getAttribute("href").slice(1),a]));
+  const obs=new IntersectionObserver(entries=>{
+    for(const en of entries){
+      if(en.isIntersecting){
+        links.forEach(a=>a.classList.remove("active"));
+        const a=links.get(en.target.id);
+        if(a) a.classList.add("active");
+      }
+    }
+  },{rootMargin:"-15% 0px -75% 0px"});
+  spyHeads.forEach(h=>obs.observe(h));
+}
+paintProgress();
+</script><script>
+const chapterId=document.body.dataset.id;
+const markBox=document.getElementById("markdone");
+if(markBox){
+  const chapterDone=loadDone();
+  markBox.checked=chapterDone.has(chapterId);
+  markBox.addEventListener("change",()=>{
+    if(markBox.checked) chapterDone.add(chapterId); else chapterDone.delete(chapterId);
+    saveDone(chapterDone);
+    paintProgress();
+  });
+}
+</script></body></html>

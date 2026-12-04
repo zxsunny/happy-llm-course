@@ -1,0 +1,1255 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f8f7ff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>大模型生成 Token 的方式 · Happy-LLM 课程</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism.min.css">
+<style>
+:root{
+  --ink:#221d3f;--dim:#6d6788;--line:#e6e0f7;--paper:#f8f7ff;
+  --side:#f2efff;--accent:#6d5dfc;--accent-soft:#e9e5ff;
+  --code:#f1eeff;--soft:#f4f1ff;--warn:#c2410c;
+  --c-indigo:#4f46e5;--c-violet:#8b5cf6;--c-pink:#ec4899;
+  --c-orange:#fb923c;--c-cyan:#06b6d4;--c-amber:#f59e0b;--c-slate:#64748b;
+  --grad:linear-gradient(90deg,#4f46e5,#8b5cf6,#ec4899,#fb923c);
+  --ui:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC",sans-serif;
+  --serif:"Songti SC","Noto Serif SC",Georgia,"Times New Roman",serif;
+  --mono:"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;color:var(--ink);font:17px/1.95 var(--serif);
+  background:
+    radial-gradient(circle at 8% 0%, #e8ecff 0, transparent 34%),
+    radial-gradient(circle at 92% 8%, #ffe8f4 0, transparent 34%),
+    radial-gradient(circle at 70% 100%, #fff1e6 0, transparent 38%),
+    var(--paper)}
+::selection{background:#ddd6fe;color:#312e81}
+a{color:#5b4ff0}
+a:hover{color:#db2777}
+img{max-width:100%;height:auto;display:block;margin:1.4em auto;border-radius:4px}
+code{background:var(--code);padding:.12em .35em;border-radius:3px;
+  font:.86em/1.4 var(--mono)}
+pre{background:var(--code);padding:14px 16px;border-radius:6px;overflow:auto;
+  border:1px solid var(--line);position:relative}
+pre code{background:none;padding:0;font-size:13px;font-family:var(--mono)}
+table{border-collapse:collapse;width:100%;margin:1.4em 0;font-size:15px}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:#eef2ff;font-weight:600}
+hr{border:none;border-top:1px solid var(--line);margin:2.4em 0}
+blockquote{margin:1.4em 0;padding:.6em 1.1em;border-left:3px solid #8b5cf6;
+  background:#f6f2ff;color:#4a4560}
+blockquote p:last-child{margin-bottom:0}
+li.task{list-style:none;margin-left:-1.15em}
+li.task input{accent-color:var(--accent);margin-right:.45em;transform:translateY(1px)}
+
+/* 每个篇章一种颜色 */
+[data-part="准备"]{--part:#f59e0b;--part-soft:#fff7ed}
+[data-part="基础"]{--part:#4f46e5;--part-soft:#eef2ff}
+[data-part="实战"]{--part:#ec4899;--part-soft:#fdf2f8}
+[data-part="进阶"]{--part:#06b6d4;--part-soft:#ecfeff}
+[data-part="收尾"]{--part:#8b5cf6;--part-soft:#f5f3ff}
+[data-part="附录"]{--part:#64748b;--part-soft:#f1f5f9}
+[data-part="拓展阅读"]{--part:#fb923c;--part-soft:#fff7ed}
+
+/* layout */
+.app{display:grid;grid-template-columns:286px minmax(0,1fr);min-height:100vh}
+.app.with-toc{grid-template-columns:286px minmax(0,1fr) 220px}
+.sidebar{position:sticky;top:0;height:100vh;overflow:auto;
+  background:linear-gradient(180deg,#f0edff 0%,#fff5fb 100%);
+  border-right:1px solid var(--line);padding:20px 16px 24px;z-index:30}
+.brand{display:flex;gap:10px;align-items:center;text-decoration:none;color:var(--ink);margin-bottom:18px}
+.brand-mark{width:38px;height:38px;border-radius:10px;background:var(--grad);color:#fff;
+  display:flex;align-items:center;justify-content:center;font:700 20px/1 var(--ui);flex:0 0 auto;
+  box-shadow:0 6px 16px rgba(109,93,252,.28)}
+.brand b{display:block;font:700 17px/1.3 var(--ui);color:#2b2255}
+.brand small{display:block;color:#6d6788;font:11px/1.5 var(--ui)}
+.side-progress{background:rgba(255,255,255,.86);border:1px solid #e6e0f7;border-radius:12px;
+  padding:12px 13px;margin-bottom:14px;box-shadow:0 5px 16px rgba(109,93,252,.06)}
+.side-progress-top{display:flex;justify-content:space-between;font:12px/1.5 var(--ui);color:var(--dim);margin-bottom:8px}
+.side-progress-top b{color:#4f46e5;font-weight:700}
+.side-bar{height:7px;background:#e7e2fb;border-radius:99px;overflow:hidden}
+.side-bar i{display:block;height:100%;width:0;background:var(--grad);transition:width .2s}
+.continue{margin-top:10px;width:100%;border:none;color:#fff;
+  background:linear-gradient(135deg,#6366f1,#a855f7 55%,#ec4899);
+  border-radius:8px;padding:8px 10px;font:12px/1.4 var(--ui);cursor:pointer;text-align:center;
+  box-shadow:0 5px 14px rgba(139,92,246,.24)}
+.continue:hover{filter:brightness(1.06)}
+.search-wrap{position:relative;margin-bottom:14px}
+#searchInput{width:100%;padding:9px 12px;border:1px solid #e6e0f7;border-radius:9px;
+  background:rgba(255,255,255,.92);color:var(--ink);font:13px/1.4 var(--ui);outline:none}
+#searchInput:focus{border-color:#8b5cf6;box-shadow:0 0 0 3px rgba(139,92,246,.16)}
+.search-results{position:absolute;left:0;right:0;top:calc(100% + 6px);background:#fff;border:1px solid var(--line);
+  border-radius:10px;box-shadow:0 14px 34px rgba(80,70,160,.16);max-height:60vh;overflow:auto;z-index:50;padding:6px}
+.search-results[hidden]{display:none}
+.search-hit{display:block;padding:8px 10px;border-radius:7px;text-decoration:none;color:var(--ink)}
+.search-hit:hover{background:linear-gradient(90deg,#eef2ff,#fdf2f8)}
+.search-hit .hit-title{display:block;font:13px/1.5 var(--ui);font-weight:600}
+.search-hit .hit-meta{display:block;color:var(--dim);font:11px/1.5 var(--ui)}
+.search-empty{padding:10px;color:var(--dim);font:12px/1.5 var(--ui)}
+.nav-group{margin:12px 0 6px}
+.nav-group-title{font:11px/1.5 var(--ui);color:#7b74a0;letter-spacing:.12em;padding:0 8px;margin-bottom:4px}
+.nav-item{display:flex;align-items:flex-start;gap:8px;padding:7px 9px;border-radius:8px;text-decoration:none;
+  color:#3d3758;font:13px/1.5 var(--ui);margin:1px 0}
+.nav-item:hover{background:#fff;color:var(--part,var(--accent))}
+.nav-item.active{background:var(--part,var(--accent));color:#fff;font-weight:600;
+  box-shadow:0 5px 14px rgba(80,70,160,.16)}
+.nav-no{font:11px/1.7 var(--mono);color:#7b74a0;min-width:22px;padding-top:1px}
+.nav-item.active .nav-no{color:rgba(255,255,255,.82)}
+.nav-title{flex:1;min-width:0}
+.nav-badge{font:10px/1.6 var(--ui);color:#b45309;background:#fef3c7;border-radius:99px;padding:0 6px;margin-top:1px}
+.nav-item.active .nav-badge{background:rgba(255,255,255,.22);color:#fff}
+.side-links{display:flex;flex-wrap:wrap;gap:6px;margin-top:18px;padding-top:14px;border-top:1px solid #e6e0f7}
+.side-links a{font:11px/1.4 var(--ui);color:#6d6788;text-decoration:none;border:1px solid #e6e0f7;
+  border-radius:99px;padding:4px 8px;background:rgba(255,255,255,.8)}
+.side-links a:hover{color:#db2777;border-color:#f9a8d4}
+.main{min-width:0}
+.topbar{position:sticky;top:0;z-index:25;height:56px;display:flex;align-items:center;gap:14px;
+  padding:0 26px;background:rgba(248,247,255,.88);border-bottom:1px solid var(--line);
+  backdrop-filter:blur(12px);font:13px/1.4 var(--ui)}
+.menu-btn{display:none;border:1px solid #e6e0f7;background:#fff;border-radius:8px;padding:5px 9px;font-size:16px;cursor:pointer;color:#4f46e5}
+.crumbs{display:flex;align-items:center;gap:7px;color:var(--dim);min-width:0}
+.crumbs a{color:#7b74a0;text-decoration:none}
+.crumbs b{color:#2b2255;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crumbs span{color:#c4bfdc}
+.top-actions{margin-left:auto;display:flex;align-items:center;gap:14px}
+.read-toggle{display:flex;align-items:center;gap:6px;color:var(--dim);cursor:pointer;white-space:nowrap}
+.read-toggle input{accent-color:var(--accent);width:15px;height:15px}
+.top-next{color:var(--accent);text-decoration:none;white-space:nowrap}
+.top-progress{color:var(--dim);white-space:nowrap}
+.side-overlay{display:none}
+
+/* article */
+.article{max-width:840px;margin:24px auto 0;padding:34px 38px 90px;
+  background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:18px;
+  box-shadow:0 12px 40px rgba(80,70,160,.07)}
+.article[data-part] .kicker{color:var(--part,var(--dim));font-weight:600}
+.kicker{font:13px/1.6 var(--ui);letter-spacing:.08em;margin-bottom:6px}
+.article h1{font-size:32px;line-height:1.45;margin:.2em 0 .25em;font-weight:700;color:#231b4d}
+.lede{color:var(--dim);font:15px/1.8 var(--ui);margin:0 0 18px;max-width:680px}
+h1 .badge{font-size:12px;vertical-align:6px}
+.article-body h2{font-size:22px;margin:2.2em 0 .7em;padding-bottom:.45em;border-bottom:1px solid var(--line);color:#2b2255}
+.article-body h2::after{content:"";display:block;width:52px;height:3px;margin-top:8px;border-radius:2px;
+  background:linear-gradient(90deg,#4f46e5,#ec4899,#fb923c)}
+.article-body h3{font-size:18px;margin:1.8em 0 .5em;color:#3a315f}
+.article-body h4{font-size:16px;margin:1.5em 0 .4em;color:#3a315f}
+.article-body p{margin:0 0 1.15em}
+.article-body a{text-decoration-thickness:1px;text-underline-offset:2px}
+.cues{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 24px;font:13px/1.5 var(--ui)}
+.cues a{display:inline-block;padding:5px 12px;border:1px solid #e6e0f7;
+  border-radius:99px;text-decoration:none;color:#3d3758;background:#fff}
+.cues a:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.tocbox{display:none;background:linear-gradient(135deg,#f4f1ff,#fff7fb);border:1px solid var(--line);border-radius:8px;
+  padding:10px 16px;margin:0 0 26px;font:14px/1.7 var(--ui)}
+.tocbox summary{cursor:pointer;color:#6d6788;font-weight:600;letter-spacing:.03em}
+.tocbox ul{margin:.4em 0 .2em;padding-left:1.2em}
+.tocbox li{margin:.1em 0}
+.tocbox a{text-decoration:none;color:#4d4b63}
+.tocbox a:hover{color:var(--accent)}
+.pager{display:flex;justify-content:space-between;gap:16px;margin-top:60px;
+  padding-top:22px;border-top:1px solid var(--line);font:14px/1.6 var(--ui)}
+.pager a{text-decoration:none;color:var(--accent);font-weight:600}
+.src{margin-top:34px;color:var(--dim);font:12px/1.7 var(--ui)}
+.badge{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;
+  background:#eef2ff;color:#4f46e5;font:10px/1.6 var(--ui);vertical-align:2px}
+.badge.adv{background:#fdf2f8;color:#be185d}
+.toc-rail{width:220px;padding:34px 18px 40px 0;position:relative}
+.toc-rail-in{position:sticky;top:78px;max-height:calc(100vh - 100px);overflow:auto;
+  border-left:1px solid var(--line);padding-left:16px}
+.toc-rail-title{font:11px/1.5 var(--ui);letter-spacing:.12em;color:var(--dim);margin-bottom:8px}
+.toc-list{list-style:none;margin:0;padding:0;font:12px/1.55 var(--ui)}
+.toc-list li{margin:2px 0}
+.toc-list a{display:block;color:var(--dim);text-decoration:none;padding:3px 0 3px 8px;
+  border-left:2px solid transparent;margin-left:-10px}
+.toc-list a:hover,.toc-list a.active{color:#7c3aed;border-left-color:#8b5cf6}
+.toc-h3 a{padding-left:20px}
+
+/* landing */
+.landing{max-width:1040px;margin:0 auto;padding:34px 28px 90px}
+.hero{background:
+  radial-gradient(circle at 8% 18%, #e0e7ff 0, transparent 42%),
+  radial-gradient(circle at 88% 8%, #ffe4f1 0, transparent 40%),
+  radial-gradient(circle at 82% 92%, #ffedd5 0, transparent 42%),
+  linear-gradient(135deg,#f5f3ff 0%,#fff7fb 52%,#fff9f2 100%);
+  border:1px solid #e2dcfb;border-radius:18px;padding:38px 40px;margin-bottom:20px;
+  box-shadow:0 14px 40px rgba(109,93,252,.08)}
+.hero-kicker{font:12px/1.5 var(--ui);letter-spacing:.14em;color:var(--dim);margin-bottom:6px}
+.hero h1{font-size:46px;line-height:1.2;margin:.1em 0 .15em;letter-spacing:.01em;
+  background:linear-gradient(120deg,#4f46e5,#9333ea 42%,#db2777 72%,#ea580c);
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.hero-sub{color:var(--ink);font:16px/1.7 var(--ui);margin:0 0 6px}
+.hero-desc{max-width:680px;color:var(--dim);font:14px/1.8 var(--ui);margin:0}
+.hero-actions{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 24px}
+.btn{display:inline-block;padding:10px 18px;border:1px solid var(--line);border-radius:99px;
+  background:#fff;color:var(--ink);text-decoration:none;font:14px/1.2 var(--ui);cursor:pointer}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.primary{background:linear-gradient(135deg,#6366f1,#a855f7 55%,#ec4899);
+  border-color:transparent;color:#fff;box-shadow:0 6px 18px rgba(139,92,246,.24)}
+.btn.primary:hover{filter:brightness(1.06);color:#fff}
+.hero-stats{display:flex;flex-wrap:wrap;gap:22px;border-top:1px solid var(--line);
+  padding-top:18px;font:12px/1.5 var(--ui);color:var(--dim)}
+.hero-stats b{font-size:18px;margin-right:4px}
+.hero-stats span:nth-child(1) b{color:#4f46e5}
+.hero-stats span:nth-child(2) b{color:#8b5cf6}
+.hero-stats span:nth-child(3) b{color:#ec4899}
+.hero-stats span:nth-child(4) b{color:#fb923c}
+.panel{position:relative;overflow:hidden;background:linear-gradient(180deg,#fff,#faf8ff);
+  border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:22px;
+  box-shadow:0 8px 24px rgba(80,70,160,.05)}
+.panel::before{content:"";position:absolute;top:0;left:0;right:0;height:4px;background:var(--grad)}
+.panel-head,.course-map-head{display:flex;justify-content:space-between;align-items:baseline;gap:14px}
+.panel h2,.how h2,.course-map h2{font:600 19px/1.4 var(--ui);margin:0 0 12px;border:none;padding:0;color:#2b2255}
+.panel-head span,.course-map-head span{font:12px/1.5 var(--ui);color:var(--dim)}
+.pbar{height:8px;background:#ece8fb;border-radius:99px;overflow:hidden;margin:6px 0 10px}
+.pbar i{display:block;height:100%;width:0;background:var(--grad);transition:width .2s}
+.panel-foot{display:flex;justify-content:space-between;gap:14px;align-items:center}
+.panel-note{color:var(--dim);font:12px/1.7 var(--ui);margin:0}
+.linkbtn{border:none;background:none;color:var(--dim);text-decoration:underline;
+  cursor:pointer;font:12px/1.5 var(--ui);padding:0}
+.linkbtn:hover{color:var(--accent)}
+.how{margin:30px 0 8px}
+.how-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.how-card{border:1px solid var(--line);border-radius:12px;padding:16px 16px 14px}
+.how-card:nth-child(1){background:#eef2ff;border-color:#c7d2fe;border-top:3px solid #4f46e5}
+.how-card:nth-child(2){background:#fdf2f8;border-color:#fbcfe8;border-top:3px solid #ec4899}
+.how-card:nth-child(3){background:#fff7ed;border-color:#fed7aa;border-top:3px solid #fb923c}
+.how-no{display:inline-flex;width:22px;height:22px;border-radius:50%;background:#fff;
+  color:var(--accent);align-items:center;justify-content:center;font:700 11px/1 var(--ui);margin-bottom:8px}
+.how-card:nth-child(1) .how-no{color:#4f46e5}
+.how-card:nth-child(2) .how-no{color:#be185d}
+.how-card:nth-child(3) .how-no{color:#c2410c}
+.how-card h3{font:600 15px/1.4 var(--ui);margin:0 0 6px;color:#2b2255}
+.how-card p{font:12.5px/1.7 var(--ui);color:#5d5776;margin:0}
+.course-map{margin-top:34px}
+.map-part{margin-top:26px}
+.map-part-head{display:flex;justify-content:space-between;align-items:baseline;gap:14px;
+  border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:12px}
+.map-part-head h3{font:600 16px/1.4 var(--ui);margin:0 0 2px;color:var(--part,var(--ink))}
+.map-part-head span{font:11px/1.5 var(--ui);color:var(--dim)}
+.map-count{font:11px/1.5 var(--ui);color:var(--part,var(--dim));white-space:nowrap}
+.card-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.course-card{background:linear-gradient(135deg,var(--part-soft,var(--accent-soft)),#fff 72%);
+  border:1px solid var(--line);border-top:3px solid var(--part,var(--accent));
+  border-radius:12px;padding:14px 15px 12px;display:flex;flex-direction:column;min-height:132px}
+.course-card:hover{border-color:var(--part,var(--accent));box-shadow:0 10px 26px rgba(80,70,160,.12)}
+.course-card.done{background:#f4f1ff}
+.course-card.done .card-title{color:#9a97aa;text-decoration:line-through}
+.card-top{display:flex;align-items:flex-start;gap:8px}
+.card-no{font:700 11px/1.8 var(--mono);color:#fff;background:var(--part,var(--accent));
+  border-radius:5px;min-width:27px;text-align:center;padding:0 4px;margin-top:1px}
+.card-title{font:600 15px/1.5 var(--ui);color:#2b2255;text-decoration:none;flex:1}
+.card-title:hover{color:var(--part,var(--accent))}
+.card-brief{font:12.5px/1.65 var(--ui);color:#5d5776;margin:6px 0 10px;flex:1}
+.card-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:auto;
+  font:11px/1.5 var(--ui);color:#6d6788}
+.card-week{white-space:nowrap}
+.card-check{display:flex;align-items:center;gap:4px;cursor:pointer;white-space:nowrap}
+.card-check input{accent-color:var(--part,var(--accent));width:13px;height:13px}
+.card-code{padding:2px 7px;border:1px solid #e6e0f7;border-radius:99px;text-decoration:none;
+  color:#5a5478;background:rgba(255,255,255,.8);font:11px/1.4 var(--ui)}
+.card-code:hover{border-color:var(--part,var(--accent));color:var(--part,var(--accent))}
+
+@media (max-width:1280px){
+  .app.with-toc{grid-template-columns:286px minmax(0,1fr)}
+  .toc-rail{display:none}
+  .tocbox{display:block}
+}
+@media (max-width:980px){
+  .app,.app.with-toc{grid-template-columns:1fr}
+  .sidebar{position:fixed;left:-300px;top:0;width:286px;transition:left .25s ease;height:100vh}
+  body.nav-open .sidebar{left:0}
+  .side-overlay{position:fixed;inset:0;background:rgba(0,0,0,.28);z-index:29}
+  body.nav-open .side-overlay{display:block}
+  .menu-btn{display:block}
+  .topbar{padding:0 14px}
+  .article{padding:26px 18px 78px;margin:18px 14px 0;border-radius:16px}
+  .landing{padding:26px 18px 78px}
+  .how-grid{grid-template-columns:1fr}
+  .card-grid{grid-template-columns:1fr}
+  .hero{padding:28px 24px}
+  .hero h1{font-size:36px}
+  .crumbs .hide-mobile{display:none}
+  .top-next{display:none}
+  .read-toggle span{display:none}
+}
+@media (max-width:640px){
+  body{font-size:16px;line-height:1.85}
+  .article{margin:12px 10px 0;padding:22px 16px 72px;border-radius:14px}
+  .article h1{font-size:25px}
+  .article-body h2{font-size:19px;margin:1.7em 0 .6em}
+  .article-body h3{font-size:17px}
+  .hero{padding:24px 18px;border-radius:14px}
+  .hero h1{font-size:31px}
+  .hero-sub{font-size:14px}
+  .hero-desc{font-size:13px}
+  .hero-stats{gap:14px}
+  .cues{gap:8px;margin-bottom:22px}
+  .cues a{padding:9px 14px;font-size:12px}
+  table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch;font-size:14px}
+  th,td{padding:7px 9px}
+  pre{font-size:12px;padding:11px 12px}
+  code{font-size:.9em}
+  .pager{flex-direction:column;gap:12px;margin-top:44px}
+  .pager a{display:block;padding:6px 0}
+  .panel,.hero{padding-left:16px;padding-right:16px}
+  .course-card{min-height:0}
+}
+
+/* ================================================================
+   Google-style modern minimalist theme
+   白色表面 / 浅灰底 / 蓝色主色 / 轻阴影层级 / 无衬线字体
+   ================================================================ */
+:root{
+  --ink:#202124;--dim:#5f6368;--line:#dadce0;--paper:#f8f9fa;
+  --side:#fff;--accent:#1a73e8;--accent-soft:#e8f0fe;
+  --code:#f1f3f4;--soft:#f8f9fa;--warn:#b06000;
+  --grad:linear-gradient(90deg,#1a73e8,#4285f4);
+  --shadow-1:0 1px 2px rgba(60,64,67,.10),0 1px 3px rgba(60,64,67,.08);
+  --shadow-2:0 1px 3px rgba(60,64,67,.12),0 4px 8px rgba(60,64,67,.08);
+  --shadow-3:0 4px 12px rgba(60,64,67,.12),0 8px 24px rgba(60,64,67,.08);
+  --ui:-apple-system,BlinkMacSystemFont,"Google Sans","Segoe UI",Roboto,"PingFang SC","Noto Sans SC",sans-serif;
+  --serif:var(--ui);
+}
+body{
+  background:var(--paper);color:var(--ink);
+  font:19.2px/1.8 var(--ui);-webkit-font-smoothing:antialiased;
+}
+a{color:var(--accent)}
+a:hover{color:#174ea6}
+::selection{background:#d2e3fc;color:#174ea6}
+th{background:#f8f9fa;color:#202124}
+blockquote{border-left:3px solid #1a73e8;background:#f8fbff;color:#3c4043}
+code{background:#f1f3f4}
+pre{background:#f8f9fa;border:1px solid #dadce0;border-radius:8px}
+table{font-size:18px}
+.article-body li{font-size:19.2px;line-height:1.8}
+.article-body blockquote{font-size:19.2px;line-height:1.8}
+
+/* 篇章颜色只作为小面积强调 */
+[data-part="准备"]{--part:#f9ab00;--part-soft:#fef7e0}
+[data-part="基础"]{--part:#1a73e8;--part-soft:#e8f0fe}
+[data-part="实战"]{--part:#d93025;--part-soft:#fce8e6}
+[data-part="进阶"]{--part:#7b1fa2;--part-soft:#f3e8fd}
+[data-part="收尾"]{--part:#1967d2;--part-soft:#e8f0fe}
+[data-part="附录"]{--part:#5f6368;--part-soft:#f1f3f4}
+[data-part="拓展阅读"]{--part:#e8710a;--part-soft:#fef3e2}
+
+.sidebar{background:#fff;border-right:1px solid #dadce0;box-shadow:1px 0 4px rgba(60,64,67,.04)}
+.brand-mark{background:#1a73e8;border-radius:8px;box-shadow:none;font-weight:600}
+.brand b{font:600 16px/1.3 var(--ui);color:#202124}
+.brand small{color:#5f6368}
+.side-progress{background:#f8f9fa;border:1px solid #e8eaed;border-radius:12px;box-shadow:none}
+.side-progress-top b{color:#1a73e8}
+.side-bar{height:6px;background:#e8eaed}
+.side-bar i{background:#1a73e8;border-radius:99px}
+.continue{background:#1a73e8;border-radius:8px;box-shadow:none;font-weight:500}
+.continue:hover{background:#1765cc;filter:none}
+#searchInput{background:#f1f3f4;border:1px solid transparent;border-radius:8px}
+#searchInput:focus{background:#fff;border-color:#1a73e8;box-shadow:0 0 0 3px rgba(26,115,232,.15)}
+.search-results{border-color:#dadce0;border-radius:8px;box-shadow:var(--shadow-2)}
+.search-hit{border-radius:6px}
+.search-hit:hover{background:#f1f3f4}
+.nav-group-title{color:#5f6368;font-weight:500;display:flex;align-items:center;gap:7px}
+.nav-group-title::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--part,#1a73e8);display:inline-block;flex:0 0 auto}
+.nav-item{color:#3c4043;border-radius:999px;padding:7px 10px;margin:2px 0;transition:background .15s,color .15s}
+.nav-item:hover{background:#f1f3f4;color:#202124}
+.nav-item.active{background:#e8f0fe;color:#1a73e8;box-shadow:none;font-weight:600}
+.nav-item.active .nav-no{color:#1a73e8}
+.nav-no{color:#80868b}
+.nav-badge{background:#fef7e0;color:#b06000}
+.nav-item.active .nav-badge{background:#fff;color:#1a73e8}
+.side-links a{background:#fff;border-color:#dadce0;color:#5f6368}
+.side-links a:hover{color:#1a73e8;border-color:#1a73e8;background:#f8fbff}
+
+.topbar{background:rgba(255,255,255,.96);border-bottom:1px solid #dadce0;
+  box-shadow:0 1px 2px rgba(60,64,67,.06);height:64px}
+.menu-btn{background:#fff;border-color:#dadce0;color:#5f6368}
+.crumbs a{color:#5f6368}
+.crumbs b{color:#202124;font-weight:500}
+.crumbs span{color:#9aa0a6}
+
+.article{background:#fff;border:1px solid #e8eaed;border-radius:16px;
+  box-shadow:var(--shadow-2);margin:28px auto 0;padding:44px 52px 88px}
+.article[data-part] .kicker{color:var(--part,var(--dim));font-weight:600}
+.kicker{color:#5f6368;letter-spacing:.04em}
+.article h1{font:700 34px/1.35 var(--ui);color:#202124;letter-spacing:-.01em}
+.lede{color:#5f6368;font:19.2px/1.7 var(--ui)}
+.article-body p{font:19.2px/1.8 var(--ui);color:#3c4043}
+.article-body h2{font:600 22px/1.4 var(--ui);color:#202124;
+  border-bottom:1px solid #e8eaed;padding-bottom:.4em}
+.article-body h2::after{background:#1a73e8;width:36px;height:3px;border-radius:2px}
+.article-body h3{font:600 18px/1.4 var(--ui);color:#202124}
+.article-body h4{font:600 16px/1.4 var(--ui);color:#202124}
+.article-body a{color:#1a73e8}
+.cues a{background:#fff;border-color:#dadce0;color:#3c4043}
+.cues a:hover{background:#e8f0fe;border-color:#1a73e8;color:#1a73e8}
+.tocbox{background:#f8f9fa;border-color:#e8eaed;border-radius:8px}
+.tocbox summary{color:#5f6368}
+.tocbox a{color:#3c4043}
+.tocbox a:hover{color:#1a73e8}
+.pager a{color:#1a73e8;font-weight:500}
+.badge{background:#e8f0fe;color:#1a73e8}
+.badge.adv{background:#fce8e6;color:#c5221f}
+.toc-rail-in{border-left:1px solid #e8eaed}
+.toc-rail-title{color:#5f6368;font-weight:500}
+.toc-list a{color:#5f6368;border-left:3px solid transparent;padding:4px 0 4px 10px;margin-left:-12px}
+.toc-list a:hover,.toc-list a.active{color:#1a73e8;border-left-color:#1a73e8;background:transparent}
+
+.hero{background:linear-gradient(135deg,#e8f0fe 0%,#fff 55%,#fef7e0 100%);
+  border:1px solid #e8eaed;border-radius:16px;box-shadow:var(--shadow-1);padding:40px}
+.hero-kicker{color:#5f6368;font-weight:500}
+.hero h1{background:none;color:#202124;-webkit-text-fill-color:#202124;
+  font:700 44px/1.2 var(--ui);letter-spacing:-.02em}
+.hero-sub{color:#3c4043;font:16px/1.7 var(--ui)}
+.hero-desc{color:#5f6368;font:14px/1.8 var(--ui)}
+.btn{border-radius:8px;background:#fff;border:1px solid #dadce0;color:#1a73e8;font-weight:500}
+.btn:hover{background:#f8fbff;border-color:#d2e3fc;color:#174ea6}
+.btn.primary{background:#1a73e8;border-color:#1a73e8;color:#fff;
+  box-shadow:0 1px 2px rgba(60,64,67,.2)}
+.btn.primary:hover{background:#1765cc;filter:none}
+.hero-stats{border-top:1px solid #e8eaed;color:#5f6368}
+.hero-stats b{color:#202124}
+.hero-stats span:nth-child(1) b{color:#1a73e8}
+.hero-stats span:nth-child(2) b{color:#d93025}
+.hero-stats span:nth-child(3) b{color:#f9ab00}
+.hero-stats span:nth-child(4) b{color:#7b1fa2}
+.panel{background:#fff;border:1px solid #e8eaed;border-radius:16px;
+  box-shadow:var(--shadow-1);padding:20px 22px}
+.panel::before{display:none}
+.panel h2,.how h2,.course-map h2{font:600 18px/1.4 var(--ui);color:#202124}
+.pbar{height:8px;background:#e8eaed}
+.pbar i{background:#1a73e8}
+.linkbtn{color:#1a73e8}
+.how-card{background:#fff;border:1px solid #e8eaed;border-radius:12px;
+  box-shadow:var(--shadow-1);padding:18px}
+.how-card:nth-child(1),.how-card:nth-child(2),.how-card:nth-child(3){
+  background:#fff;border-color:#e8eaed;border-top:1px solid #e8eaed}
+.how-no{background:#e8f0fe;color:#1a73e8}
+.how-card:nth-child(1) .how-no{background:#e8f0fe;color:#1a73e8}
+.how-card:nth-child(2) .how-no{background:#fce8e6;color:#c5221f}
+.how-card:nth-child(3) .how-no{background:#fef7e0;color:#b06000}
+.how-card h3{font:600 15px/1.4 var(--ui);color:#202124}
+.how-card p{color:#5f6368}
+.course-card{background:#fff;border:1px solid #e8eaed;border-top:1px solid #e8eaed;
+  border-radius:12px;box-shadow:0 1px 2px rgba(60,64,67,.06);
+  padding:16px;transition:box-shadow .15s,transform .15s}
+.course-card:hover{box-shadow:var(--shadow-2);border-color:#dadce0;transform:translateY(-1px)}
+.course-card.done{background:#f8f9fa}
+.card-no{background:var(--part-soft,#e8f0fe);color:var(--part,#1a73e8);
+  font-weight:600;border-radius:6px}
+.card-title{color:#202124;font:600 15px/1.5 var(--ui)}
+.card-title:hover{color:#1a73e8}
+.card-brief{color:#5f6368}
+.card-foot{color:#5f6368}
+.card-code{background:#f8f9fa;border-color:#e8eaed;color:#5f6368}
+.card-code:hover{color:#1a73e8;border-color:#d2e3fc;background:#f8fbff}
+.map-part-head h3{color:#202124;font:600 16px/1.4 var(--ui);
+  display:flex;align-items:center;gap:8px}
+.map-part-head h3::before{content:"";width:8px;height:8px;border-radius:50%;
+  background:var(--part,#1a73e8);display:inline-block}
+.map-count{color:#5f6368}
+.side-overlay{background:rgba(32,33,36,.32)}
+
+@media (max-width:980px){
+  .article{margin:16px 12px 0;padding:28px 20px 76px;border-radius:14px}
+  .sidebar{box-shadow:var(--shadow-3)}
+}
+@media (max-width:640px){
+  .article{margin:10px 8px 0;padding:22px 16px 70px;border-radius:12px}
+  .hero{padding:28px 22px}
+  .hero h1{font-size:32px}
+}
+
+/* ================================================================
+   Typography scale: 全部 UI / 标题 / 卡片文字再上调一个层级
+   ================================================================ */
+.brand b{font-size:18px}
+.brand small{font-size:13px}
+.side-progress-top{font-size:14px}
+.side-progress-top b{font-size:15px}
+.continue{font-size:14px}
+#searchInput{font-size:17px}
+.nav-group-title{font-size:13px}
+.nav-item{font-size:17px}
+.nav-no{font-size:13px}
+.nav-badge{font-size:12px}
+.side-links a{font-size:13px}
+.topbar{font-size:15px}
+
+.hero-kicker{font-size:14px}
+.hero-sub{font-size:20px}
+.hero-desc{font-size:18px}
+.btn{font-size:16px}
+.hero-stats{font-size:14px}
+.hero-stats b{font-size:22px}
+
+.panel h2,.how h2,.course-map h2{font-size:22px}
+.panel-head span,.course-map-head span{font-size:15px}
+.panel-note{font-size:14px}
+.linkbtn{font-size:14px}
+.how-no{font-size:13px}
+.how-card h3{font-size:19px}
+.how-card p{font-size:16px}
+
+.map-part-head h3{font-size:20px}
+.map-part-head span{font-size:14px}
+.map-count{font-size:14px}
+.card-title{font-size:19px}
+.card-no{font-size:13px}
+.card-brief{font-size:16px}
+.card-foot{font-size:13px}
+.card-code{font-size:13px}
+
+.kicker{font-size:15px}
+.article h1{font-size:42px}
+.lede{font-size:22px}
+.article-body h2{font-size:29px}
+.article-body h3{font-size:23px}
+.article-body h4{font-size:22px}
+.article-body p{font-size:22px}
+.article-body li{font-size:22px}
+.cues{font-size:16px}
+.tocbox{font-size:18px}
+.pager{font-size:18px}
+.src{font-size:14px}
+.badge{font-size:12px}
+.toc-rail-title{font-size:13px}
+.toc-list{font-size:16px}
+pre code{font-size:15px}
+table{font-size:21px}
+
+@media (max-width:980px){
+  .article h1{font-size:38px}
+  .article-body h2{font-size:27px}
+}
+@media (max-width:640px){
+  .article h1{font-size:34px}
+  .article-body h2{font-size:25px}
+  .article-body h3{font-size:21px}
+  .hero h1{font-size:38px}
+  .hero-sub{font-size:18px}
+  .hero-desc{font-size:16px}
+}
+</style>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [['$','$']], displayMath: [['$$','$$']] },
+  options: { skipHtmlTags: ['script','noscript','style','textarea','pre','code'] }
+};
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-clike.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-python.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-bash.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-json.min.js"></script>
+</head><body data-id="x7" class="page-chapter">
+<div class="app with-toc"><aside class="sidebar">
+  <a class="brand" href="index.html">
+    <span class="brand-mark">H</span>
+    <span><b>Happy-LLM</b><small>从零开始构建大模型</small></span>
+  </a>
+  <div class="side-progress">
+    <div class="side-progress-top"><span>学习进度</span><b id="sideCount">0 / 12</b></div>
+    <div class="side-bar"><i id="sideFill"></i></div>
+    <button class="continue" id="continueBtn">继续上次 →</button>
+  </div>
+  <div class="search-wrap">
+    <input id="searchInput" type="search" placeholder="搜索章节 / 小节…" autocomplete="off">
+    <div id="searchResults" class="search-results" hidden></div>
+  </div>
+  <div class="nav-group" data-part="准备"><div class="nav-group-title">准备</div><a class="nav-item" href="c00.html" data-id="00" data-part="准备"><span class="nav-no">00</span><span class="nav-title">学习与环境准备</span></a><a class="nav-item" href="c01.html" data-id="01" data-part="准备"><span class="nav-no">01</span><span class="nav-title">前言：为什么写这本书</span></a></div><div class="nav-group" data-part="基础"><div class="nav-group-title">基础</div><a class="nav-item" href="c02.html" data-id="02" data-part="基础"><span class="nav-no">02</span><span class="nav-title">NLP 基础概念</span></a><a class="nav-item" href="c03.html" data-id="03" data-part="基础"><span class="nav-no">03</span><span class="nav-title">Transformer 架构</span></a><a class="nav-item" href="c04.html" data-id="04" data-part="基础"><span class="nav-no">04</span><span class="nav-title">预训练语言模型</span></a><a class="nav-item" href="c05.html" data-id="05" data-part="基础"><span class="nav-no">05</span><span class="nav-title">大语言模型</span></a></div><div class="nav-group" data-part="实战"><div class="nav-group-title">实战</div><a class="nav-item" href="c06.html" data-id="06" data-part="实战"><span class="nav-no">06</span><span class="nav-title">动手搭建大模型（LLaMA2）</span></a><a class="nav-item" href="c07.html" data-id="07" data-part="实战"><span class="nav-no">07</span><span class="nav-title">大模型训练流程实践</span></a><a class="nav-item" href="c08.html" data-id="08" data-part="实战"><span class="nav-no">08</span><span class="nav-title">第六章实践说明</span></a><a class="nav-item" href="c09.html" data-id="09" data-part="实战"><span class="nav-no">09</span><span class="nav-title">偏好对齐专题（选读）</span><span class="nav-badge">选读</span></a><a class="nav-item" href="c10.html" data-id="10" data-part="实战"><span class="nav-no">10</span><span class="nav-title">大模型应用：评测、RAG、Agent</span></a></div><div class="nav-group" data-part="进阶"><div class="nav-group-title">进阶</div><a class="nav-item" href="c11.html" data-id="11" data-part="进阶"><span class="nav-no">11</span><span class="nav-title">大模型强化学习（Agentic RL）</span><span class="nav-badge">进阶</span></a></div><div class="nav-group" data-part="收尾"><div class="nav-group-title">收尾</div><a class="nav-item" href="c12.html" data-id="12" data-part="收尾"><span class="nav-no">12</span><span class="nav-title">毕业项目与课程复盘</span></a></div><div class="nav-group" data-part="附录"><div class="nav-group-title">附录</div><a class="nav-item" href="c13.html" data-id="13" data-part="附录"><span class="nav-no">13</span><span class="nav-title">12 周学习计划</span></a><a class="nav-item" href="c14.html" data-id="14" data-part="附录"><span class="nav-no">14</span><span class="nav-title">分章自测清单</span></a></div><div class="nav-group" data-part="拓展阅读"><div class="nav-group-title">拓展阅读</div><a class="nav-item" href="cx1.html" data-id="x1" data-part="拓展阅读"><span class="nav-no">x1</span><span class="nav-title">为什么微调 0.6B 的小模型</span></a><a class="nav-item" href="cx2.html" data-id="x2" data-part="拓展阅读"><span class="nav-no">x2</span><span class="nav-title">Transformer 整体模块设计解读</span></a><a class="nav-item" href="cx3.html" data-id="x3" data-part="拓展阅读"><span class="nav-no">x3</span><span class="nav-title">文本数据处理详解</span></a><a class="nav-item" href="cx4.html" data-id="x4" data-part="拓展阅读"><span class="nav-no">x4</span><span class="nav-title">Qwen3-VL：超小中文多模态模型的拼接微调</span></a><a class="nav-item" href="cx5.html" data-id="x5" data-part="拓展阅读"><span class="nav-no">x5</span><span class="nav-title">S1：Thinking Budget with vLLM</span></a><a class="nav-item" href="cx6.html" data-id="x6" data-part="拓展阅读"><span class="nav-no">x6</span><span class="nav-title">CDDRS：细粒度语义增强的 RAG 检索</span></a><a class="nav-item active" href="cx7.html" data-id="x7" data-part="拓展阅读"><span class="nav-no">x7</span><span class="nav-title">大模型生成 Token 的方式</span></a></div>
+  <div class="side-links">
+    <a href="c13.html">12 周计划</a>
+    <a href="c14.html">自测</a>
+    <a href="c12.html">毕业项目</a>
+    <a href="index.html">课程首页</a>
+  </div>
+</aside><div class="side-overlay" id="sideOverlay"></div><div class="main"><header class="topbar">
+  <button class="menu-btn" id="menuBtn" aria-label="打开目录">☰</button>
+  <div class="crumbs">
+    <a href="index.html">课程</a><span>/</span>
+    <span class="hide-mobile">拓展阅读</span><span class="hide-mobile">/</span>
+    <b>大模型生成 Token 的方式</b>
+  </div>
+  <div class="top-actions">
+    <label class="read-toggle" title="标记本章已读"><input type="checkbox" id="markdone"><span>本章已读</span></label>
+    
+  </div>
+</header><main class="article" data-part="拓展阅读">
+  <div class="article-head">
+    <div class="kicker">拓展阅读 · 选读</div>
+    <h1>大模型生成 Token 的方式</h1>
+    <p class="lede">贪心、采样、Beam Search 等解码策略。</p>
+    <div class="cues"></div>
+  </div>
+  <details class="tocbox"><summary>本章目录</summary><div class="toc">
+<ul>
+<li><a href="#greedy-decoding">贪婪解码（Greedy Decoding）</a><ul>
+<li><a href="#_1">原理说明</a></li>
+<li><a href="#_2">代码实现</a></li>
+<li><a href="#_3">使用示例</a></li>
+<li><a href="#_4">优缺点分析</a></li>
+<li><a href="#_5">典型例子</a></li>
+<li><a href="#_6">使用场景</a></li>
+</ul>
+</li>
+<li><a href="#sampling-decoding">采样解码（Sampling Decoding）</a><ul>
+<li><a href="#_7">原理说明</a></li>
+<li><a href="#_8">关键参数</a></li>
+<li><a href="#_9">代码实现</a></li>
+<li><a href="#_10">使用示例</a></li>
+<li><a href="#_11">温度参数详解</a></li>
+<li><a href="#top-k">Top-k机制详解</a></li>
+<li><a href="#_12">优缺点分析</a></li>
+<li><a href="#_13">使用场景</a></li>
+</ul>
+</li>
+<li><a href="#beam-search">束搜索（Beam Search）</a><ul>
+<li><a href="#_14">原理说明</a></li>
+<li><a href="#_15">关键概念</a></li>
+<li><a href="#_17">代码实现</a></li>
+<li><a href="#_18">束搜索过程示例</a></li>
+<li><a href="#_19">使用示例</a></li>
+<li><a href="#_20">优缺点分析</a></li>
+<li><a href="#_21">束宽度选择建议</a></li>
+<li><a href="#_22">使用场景</a></li>
+</ul>
+</li>
+<li><a href="#assisted-decoding">辅助模型投机解码（Assisted Decoding）</a><ul>
+<li><a href="#_23">原理说明</a></li>
+<li><a href="#_24">工作流程</a></li>
+<li><a href="#_25">关键优势</a></li>
+<li><a href="#_26">具体例子对比</a></li>
+<li><a href="#_27">技术实现要点</a></li>
+<li><a href="#_28">总结</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</details>
+  <div class="article-body"><blockquote>
+<p>代码已更新到 Happy-LLM 仓库第五章的代码中。</p>
+</blockquote>
+<h2 id="greedy-decoding">贪婪解码（Greedy Decoding）</h2>
+<h3 id="_1">原理说明</h3>
+<p>贪婪解码是最简单直接的文本生成策略。在每一步生成时，它总是选择概率最大的那个token作为下一个token，然后继续生成，直到遇到停止条件或达到最大长度。</p>
+<p><strong>核心思想</strong>：局部最优选择 → 希望全局最优</p>
+<p><strong>数学表达</strong>：</p>
+<pre><code>token_t = argmax P(token_t | token_1, token_2, ..., token_{t-1})
+</code></pre>
+<h3 id="_2">代码实现</h3>
+<p>基于我们实现的 <code>_greedy_decode</code> 方法：</p>
+<pre><code class="language-python">def _greedy_decode(self, logits: torch.Tensor) -&gt; torch.Tensor:
+    &quot;&quot;&quot;
+    贪婪解码：选择概率最大的token
+
+    Args:
+        logits: 模型输出的logits，形状为 (batch_size, vocab_size)
+
+    Returns:
+        选择的token索引，形状为 (batch_size, 1)
+    &quot;&quot;&quot;
+    _, idx_next = torch.topk(logits, k=1, dim=-1)
+    return idx_next
+</code></pre>
+<p><strong>关键步骤解析</strong>：
+1. <code>torch.topk(logits, k=1, dim=-1)</code>：找到logits中最大值的位置
+2. 返回最大概率token的索引
+3. 该token被添加到序列中，继续下一轮生成</p>
+<h3 id="_3">使用示例</h3>
+<pre><code class="language-python"># 在 generate_super 函数中调用贪婪解码
+output = model.generate_super(
+    input_ids,
+    do_sample=False,      # 不使用采样
+    num_beams=1,          # 不使用束搜索
+    temperature=0.0,      # 温度为0确保确定性
+    max_new_tokens=100
+)
+</code></pre>
+<h3 id="_4">优缺点分析</h3>
+<p><strong>优点</strong>：
+- ✅ <strong>速度快</strong>：每步只需要一次前向传播和简单的argmax操作
+- ✅ <strong>结果确定</strong>：相同的输入总是产生相同的输出
+- ✅ <strong>内存效率高</strong>：不需要维护多个候选序列
+- ✅ <strong>实现简单</strong>：算法逻辑直观易懂</p>
+<p><strong>缺点</strong>：
+- ❌ <strong>容易陷入局部最优</strong>：每步的局部最优不一定等于全局最优
+- ❌ <strong>缺乏多样性</strong>：总是产生相同的序列，缺乏创造性
+- ❌ <strong>可能产生重复内容</strong>：容易陷入重复循环
+- ❌ <strong>忽略长程依赖</strong>：不考虑序列的整体连贯性</p>
+<h3 id="_5">典型例子</h3>
+<p>假设模型生成了以下概率分布：</p>
+<pre><code>输入: &quot;今天天气&quot;
+下一token概率:
+- &quot;很&quot; (0.4)
+- &quot;不错&quot; (0.3)
+- &quot;真好&quot; (0.2)
+- &quot;不太好&quot; (0.1)
+</code></pre>
+<p>贪婪解码会选择"很"，生成"今天天气很"，然后继续这个过程。</p>
+<h3 id="_6">使用场景</h3>
+<ul>
+<li><strong>确定性任务</strong>：如数学计算、代码生成</li>
+<li><strong>需要一致性的应用</strong>：如API服务、自动化脚本</li>
+<li><strong>计算资源受限的环境</strong>：需要快速生成结果</li>
+<li><strong>基准测试</strong>：作为其他算法的对比基准</li>
+</ul>
+<h2 id="sampling-decoding">采样解码（Sampling Decoding）</h2>
+<h3 id="_7">原理说明</h3>
+<p>采样解码不是选择概率最大的token，而是基于模型的概率分布进行随机采样。这样可以在每次生成时产生不同的结果，增加文本的多样性和创造性。</p>
+<p><strong>核心思想</strong>：基于概率分布随机选择 → 增加多样性</p>
+<p><strong>数学表达</strong>：</p>
+<pre><code>token_t ~ P(token_t | token_1, token_2, ..., token_{t-1})
+</code></pre>
+<h3 id="_8">关键参数</h3>
+<h4 id="1-temperature">1. Temperature（温度）</h4>
+<ul>
+<li><strong>作用</strong>：控制概率分布的平滑程度</li>
+<li><strong>原理</strong>：将logits除以temperature，然后进行softmax</li>
+<li><strong>效果</strong>：</li>
+<li><code>temperature &gt; 1</code>：分布更平滑，增加随机性</li>
+<li><code>temperature &lt; 1</code>：分布更尖锐，更接近贪婪解码</li>
+<li><code>temperature → 0</code>：等价于贪婪解码</li>
+</ul>
+<h4 id="2-top-k-sampling">2. Top-k Sampling</h4>
+<ul>
+<li><strong>作用</strong>：限制候选token的范围</li>
+<li><strong>原理</strong>：只考虑概率最高的k个token，其他token概率设为0</li>
+<li><strong>效果</strong>：避免选择概率很低的"奇怪"token，提高质量</li>
+</ul>
+<h3 id="_9">代码实现</h3>
+<p>基于我们实现的 <code>_random_sample</code> 方法：</p>
+<pre><code class="language-python">def _random_sample(self, logits: torch.Tensor, temperature: float = 1.0, top_k: int = None) -&gt; torch.Tensor:
+    &quot;&quot;&quot;
+    随机采样：基于概率分布随机选择token
+
+    Args:
+        logits: 模型输出的logits，形状为 (batch_size, vocab_size)
+        temperature: 温度参数，控制随机性
+        top_k: 只考虑概率最高的k个token
+
+    Returns:
+        选择的token索引，形状为 (batch_size, 1)
+    &quot;&quot;&quot;
+    # 1. 温度缩放
+    logits = logits / temperature
+
+    # 2. Top-k过滤
+    if top_k is not None:
+        v, _ = torch.topk(logits, min(top_k, logits.size(-1)))
+        logits[logits &lt; v[:, [-1]]] = -float('Inf')
+
+    # 3. 计算概率并采样
+    probs = F.softmax(logits, dim=-1)
+    idx_next = torch.multinomial(probs, num_samples=1)
+    return idx_next
+</code></pre>
+<p><strong>关键步骤解析</strong>：
+1. <strong>温度缩放</strong>：调整概率分布的平滑程度
+2. <strong>Top-k过滤</strong>：移除低概率候选，提高质量
+3. <strong>概率归一化</strong>：使用softmax得到概率分布
+4. <strong>随机采样</strong>：根据概率分布随机选择token</p>
+<h3 id="_10">使用示例</h3>
+<pre><code class="language-python"># 基本采样
+output = model.generate_super(
+    input_ids,
+    do_sample=True,         # 启用采样
+    num_beams=1,           # 不使用束搜索
+    temperature=0.8,       # 中等温度
+    max_new_tokens=100
+)
+
+# 带top-k的采样
+output = model.generate_super(
+    input_ids,
+    do_sample=True,
+    num_beams=1,
+    temperature=1.0,       # 较高温度增加随机性
+    top_k=50,             # 只考虑前50个候选
+    max_new_tokens=100
+)
+</code></pre>
+<h3 id="_11">温度参数详解</h3>
+<p><strong>不同温度的效果对比</strong>：</p>
+<pre><code class="language-python"># 示例概率分布
+original_probs = [0.6, 0.2, 0.1, 0.05, 0.05]
+
+# Temperature = 0.1 (低温度，接近贪婪)
+scaled_probs = [0.85, 0.08, 0.04, 0.015, 0.015]
+# 结果：很可能选择第一个token
+
+# Temperature = 1.0 (标准温度)
+scaled_probs = [0.6, 0.2, 0.1, 0.05, 0.05]
+# 结果：按原始概率采样
+
+# Temperature = 2.0 (高温度，增加随机性)
+scaled_probs = [0.35, 0.25, 0.18, 0.11, 0.11]
+# 结果：各个token都有机会被选中
+</code></pre>
+<h3 id="top-k">Top-k机制详解</h3>
+<p><strong>Top-k过滤过程</strong>：</p>
+<pre><code class="language-python"># 假设词汇表大小为1000，top_k=50
+logits = [0.1, 2.3, 0.5, 1.8, 0.3, 3.2, 0.9, 0.2, 1.5, 0.7, ...]  # 1000个值
+
+# 步骤1：找到前50个最大值
+v, _ = torch.topk(logits, 50)
+threshold = v[-1]  # 第50大的值
+
+# 步骤2：过滤
+logits[logits &lt; threshold] = -float('Inf')
+# 结果：只有50个token有非零概率，其他950个token概率为0
+</code></pre>
+<h3 id="_12">优缺点分析</h3>
+<p><strong>优点</strong>：
+- ✅ <strong>多样性好</strong>：每次生成可能产生不同的结果
+- ✅ <strong>创造性高</strong>：能产生意想不到的内容
+- ✅ <strong>避免重复</strong>：不容易陷入重复循环
+- ✅ <strong>可调性强</strong>：通过参数控制随机程度</p>
+<p><strong>缺点</strong>：
+- ❌ <strong>结果不确定</strong>：相同输入可能产生不同输出
+- ❌ <strong>质量不稳定</strong>：可能产生低质量或不连贯的内容
+- ❌ <strong>需要调参</strong>：temperature和top_k需要仔细调节
+- ❌ <strong>计算开销</strong>：需要计算完整的概率分布</p>
+<h3 id="_13">使用场景</h3>
+<ul>
+<li><strong>创意写作</strong>：故事生成、诗歌创作</li>
+<li><strong>对话系统</strong>：让对话更加自然和有趣</li>
+<li><strong>数据增强</strong>：生成多样化的训练数据</li>
+<li><strong>探索性任务</strong>：需要探索多种可能性的场景</li>
+</ul>
+<h2 id="beam-search">束搜索（Beam Search）</h2>
+<h3 id="_14">原理说明</h3>
+<p>束搜索是一种启发式搜索算法，它在每一步生成时保留多个候选序列（束），而不是只选择一个最佳序列。通过维护多条路径，它能够在计算效率和生成质量之间取得平衡。</p>
+<p><strong>核心思想</strong>：维护多条候选路径 → 选择累积概率最高的序列</p>
+<p><strong>算法流程</strong>：
+1. <strong>初始化</strong>：从输入序列开始
+2. <strong>扩展</strong>：为每个候选序列生成多个扩展
+3. <strong>评分</strong>：计算每个新序列的累积概率
+4. <strong>筛选</strong>：保留分数最高的N个候选
+5. <strong>重复</strong>：继续扩展直到结束条件</p>
+<h3 id="_15">关键概念</h3>
+<h4 id="beam-width">束宽度（Beam Width）</h4>
+<ul>
+<li><strong>定义</strong>：每步保留的候选序列数量</li>
+<li><strong>权衡</strong>：</li>
+<li>宽度=1：等价于贪婪解码</li>
+<li>宽度越大：搜索空间越大，质量越高，但计算成本也越大</li>
+</ul>
+<h4 id="_16">累积概率</h4>
+<ul>
+<li><strong>计算方式</strong>：序列概率 = 各个token概率的乘积</li>
+<li><strong>数值稳定性</strong>：通常使用对数概率求和</li>
+<li><strong>公式</strong>：<code>log P(sequence) = Σ log P(token_i | context)</code></li>
+</ul>
+<h3 id="_17">代码实现</h3>
+<p>基于我们实现的 <code>_beam_search</code> 方法：</p>
+<pre><code class="language-python">def _beam_search(self, idx: torch.Tensor, max_new_tokens: int, num_beams: int,
+                 temperature: float = 1.0, top_k: int = None, stop_id: int = None) -&gt; torch.Tensor:
+    &quot;&quot;&quot;
+    束搜索：维护多个候选序列，选择最优路径
+
+    Args:
+        idx: 输入序列，形状为 (batch_size, seq_len)
+        max_new_tokens: 最大生成token数量
+        num_beams: 束宽度，表示保留的候选路径数量
+        temperature: 温度参数，控制分布的平滑程度
+        top_k: top-k过滤参数，限制候选token范围
+        stop_id: 停止生成的token ID，遇到则停止
+
+    Returns:
+        生成的token序列，形状为 (batch_size, generated_length)
+    &quot;&quot;&quot;
+    # 1. 初始化束
+    beams = [idx.clone() for _ in range(num_beams)]
+    beam_scores = torch.zeros(num_beams, device=idx.device)
+    beam_scores[0] = 0.0  # 第一个候选是原始序列
+    beam_scores[1:] = float('-inf')  # 其他候选初始分数为负无穷
+
+    # 2. 主循环：逐步生成token
+    for step in range(max_new_tokens):
+        new_beams = []
+        new_scores = []
+
+        # 3. 扩展每个候选序列
+        for beam_idx, beam in enumerate(beams):
+            if beam_scores[beam_idx] == float('-inf'):
+                continue  # 跳过无效候选
+
+            # 前向传播获取logits
+            output = self(beam)
+            logits = output.logits[:, -1, :]
+
+            # 应用温度和top-k
+            if temperature != 1.0:
+                logits = logits / temperature
+            if top_k is not None:
+                v, _ = torch.topk(logits, min(top_k, logits.size(-1)))
+                logits[logits &lt; v[:, [-1]]] = -float('Inf')
+
+            # 计算对数概率
+            log_probs = F.log_softmax(logits, dim=-1)
+
+            # 获取前num_beams个候选token
+            top_log_probs, top_indices = torch.topk(log_probs, k=num_beams, dim=-1)
+
+            # 4. 为当前候选生成多个扩展
+            for k in range(num_beams):
+                token = top_indices[:, k:k+1]
+                log_prob = top_log_probs[:, k]
+
+                new_beam = torch.cat([beam, token], dim=1)
+                new_score = beam_scores[beam_idx] + log_prob.item()
+
+                new_beams.append(new_beam)
+                new_scores.append(new_score)
+
+        # 5. 筛选最佳候选
+        if not new_beams:
+            break
+
+        # 按分数排序，选择前num_beams个
+        sorted_indices = sorted(range(len(new_scores)), key=lambda i: new_scores[i], reverse=True)
+        beams = [new_beams[i] for i in sorted_indices[:num_beams]]
+        beam_scores = [new_scores[i] for i in sorted_indices[:num_beams]]
+
+        # 检查停止条件
+        if stop_id is not None and beams[0][0, -1] == stop_id:
+            break
+
+    # 6. 返回最佳序列
+    return beams[0][:, idx.shape[1]:]  # 只返回生成部分
+</code></pre>
+<h3 id="_18">束搜索过程示例</h3>
+<p>假设束宽度=3，输入="今天天气"：</p>
+<p><strong>第1步扩展</strong>：</p>
+<pre><code>候选1: &quot;今天天气很好&quot; (分数: 0.4)
+候选2: &quot;今天天气不错&quot; (分数: 0.3)
+候选3: &quot;今天天气真好&quot; (分数: 0.2)
+</code></pre>
+<p><strong>第2步扩展</strong>（每个候选再扩展3个）：</p>
+<pre><code>候选1.1: &quot;今天天气很好啊&quot; (分数: 0.4 + 0.1 = 0.5)
+候选1.2: &quot;今天天气很好。&quot; (分数: 0.4 + 0.2 = 0.6) ← 保留
+候选1.3: &quot;今天天气很好，&quot; (分数: 0.4 + 0.05 = 0.45)
+
+候选2.1: &quot;今天天气不错啊&quot; (分数: 0.3 + 0.15 = 0.45)
+候选2.2: &quot;今天天气不错。&quot; (分数: 0.3 + 0.1 = 0.4) ← 保留
+候选2.3: &quot;今天天气不错，&quot; (分数: 0.3 + 0.08 = 0.38)
+
+候选3.1: &quot;今天天气真好啊&quot; (分数: 0.2 + 0.12 = 0.32)
+候选3.2: &quot;今天天气真好。&quot; (分数: 0.2 + 0.25 = 0.45) ← 保留
+候选3.3: &quot;今天天气真好，&quot; (分数: 0.2 + 0.1 = 0.3)
+</code></pre>
+<p><strong>筛选结果</strong>（保留分数最高的3个）：</p>
+<pre><code>最佳候选: &quot;今天天气很好。&quot; (分数: 0.6)
+次佳候选: &quot;今天天气不错。&quot; (分数: 0.4)
+第三候选: &quot;今天天气真好。&quot; (分数: 0.45)
+</code></pre>
+<h3 id="_19">使用示例</h3>
+<pre><code class="language-python"># 基本束搜索
+output = model.generate_super(
+    input_ids,
+    do_sample=False,        # 不使用采样
+    num_beams=3,           # 束宽度为3
+    temperature=1.0,       # 标准温度
+    max_new_tokens=100
+)
+
+# 带top-k的束搜索
+output = model.generate_super(
+    input_ids,
+    do_sample=False,
+    num_beams=5,           # 更大的束宽度
+    temperature=0.8,       # 稍微降低温度
+    top_k=50,             # 限制候选范围
+    max_new_tokens=100
+)
+</code></pre>
+<h3 id="_20">优缺点分析</h3>
+<p><strong>优点</strong>：
+- ✅ <strong>质量较高</strong>：比贪婪解码质量更好
+- ✅ <strong>确定性</strong>：结果相对稳定（相同输入产生相同输出）
+- ✅ <strong>平衡性好</strong>：在质量和效率之间取得平衡
+- ✅ <strong>避免明显错误</strong>：不容易选择明显不合适的token</p>
+<p><strong>缺点</strong>：
+- ❌ <strong>计算开销大</strong>：需要维护多个候选序列
+- ❌ <strong>内存占用高</strong>：存储多个候选序列和分数
+- ❌ <strong>仍可能局部最优</strong>：虽然比贪婪好，但仍可能错过全局最优
+- ❌ <strong>多样性有限</strong>：仍然偏向高概率路径，创造性不如采样</p>
+<h3 id="_21">束宽度选择建议</h3>
+<table>
+<thead>
+<tr>
+<th>束宽度</th>
+<th>适用场景</th>
+<th>优点</th>
+<th>缺点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1-2</td>
+<td>实时应用、计算资源有限</td>
+<td>速度快、资源占用少</td>
+<td>质量相对较低</td>
+</tr>
+<tr>
+<td>3-5</td>
+<td>一般对话、文本生成</td>
+<td>质量较好、速度适中</td>
+<td>资源占用中等</td>
+</tr>
+<tr>
+<td>6-10</td>
+<td>高质量生成、翻译</td>
+<td>质量很高</td>
+<td>计算开销大</td>
+</tr>
+<tr>
+<td>10+</td>
+<td>专业应用、研究</td>
+<td>最高质量</td>
+<td>开销很大</td>
+</tr>
+</tbody>
+</table>
+<h3 id="_22">使用场景</h3>
+<ul>
+<li><strong>机器翻译</strong>：需要准确性和流畅性的平衡</li>
+<li><strong>文本摘要</strong>：生成连贯的摘要内容</li>
+<li><strong>对话系统</strong>：生成有逻辑的回复</li>
+<li><strong>代码生成</strong>：需要语法正确和逻辑合理</li>
+<li><strong>长文本生成</strong>：如文章写作、报告生成</li>
+</ul>
+<h2 id="assisted-decoding">辅助模型投机解码（Assisted Decoding）</h2>
+<h3 id="_23">原理说明</h3>
+<p>投机解码是一种<strong>用小模型加速大模型推理</strong>的技术。它通过"草稿-验证"的方式，让小先生成候选token，然后大家模型快速验证，减少大模型的前向传播次数。</p>
+<p><strong>核心思想</strong>：小模型投机生成 → 大模型批量验证 → 减少大模型计算负担</p>
+<h3 id="_24">工作流程</h3>
+<h4 id="1">1. 草稿生成阶段</h4>
+<pre><code>输入: &quot;今天天气&quot;
+小模型快速生成草稿: &quot;今天天气很好，适合出门散步&quot;
+</code></pre>
+<h4 id="2">2. 验证阶段</h4>
+<p>大模型一次性验证整个草稿序列：
+- ✅ 接受的token："今天天气很好，"
+- ❌ 拒绝的token：从"适合"开始拒绝
+- 🔧 大模型重新生成："适合在家休息"</p>
+<h4 id="3">3. 最终结果</h4>
+<pre><code>输出: &quot;今天天气很好，适合在家休息&quot;
+</code></pre>
+<h3 id="_25">关键优势</h3>
+<p><strong>速度提升</strong>：
+- 小模型推理快 → 生成多个候选token
+- 大模型批量验证 → 一次处理多个token
+- 减少90%+的大模型前向传播</p>
+<p><strong>质量保证</strong>：
+- 大模型有最终否决权
+- 只有大模型认可的token才会被保留
+- 不会降低生成质量</p>
+<h3 id="_26">具体例子对比</h3>
+<p><strong>传统方式</strong>（大模型逐个生成）：</p>
+<pre><code>第1步: 大模型 → &quot;今天&quot;
+第2步: 大模型 → &quot;今天天气&quot;
+第3步: 大模型 → &quot;今天天气很&quot;
+第4步: 大模型 → &quot;今天天气很好&quot;
+第5步: 大模型 → &quot;今天天气很好，&quot;
+第6步: 大模型 → &quot;今天天气很好，适合&quot;
+... (每步都需要大模型前向传播)
+</code></pre>
+<p><strong>投机解码</strong>：</p>
+<pre><code>第1步: 小模型快速草稿 → &quot;今天天气很好，适合出门散步&quot;
+第2步: 大模型批量验证 → 接受&quot;今天天气很好，&quot;，拒绝&quot;适合出门散步&quot;
+第3步: 大模型重新生成 → &quot;适合在家休息&quot;
+</code></pre>
+<p>这样原本需要6次大模型推理的过程，现在只需要2次！</p>
+<h3 id="_27">技术实现要点</h3>
+<h4 id="1_1">1. 草稿长度控制</h4>
+<ul>
+<li><strong>草稿不宜过长</strong>：通常2-10个token</li>
+<li><strong>接受率平衡</strong>：太长接受率低，太短加速效果不明显</li>
+<li><strong>动态调整</strong>：根据接受率调整草稿长度</li>
+</ul>
+<h4 id="2_1">2. 验证机制</h4>
+<pre><code class="language-python"># 伪代码
+def assisted_decoding(input_ids, assistant_model, main_model):
+    # 小模型生成草稿
+    draft_tokens = assistant_model.generate_draft(input_ids, max_draft_len=5)
+
+    # 大模型验证
+    accepted_count = main_model.verify_draft(input_ids, draft_tokens)
+
+    # 构建最终结果
+    if accepted_count == len(draft_tokens):
+        return draft_tokens  # 全部接受
+    else:
+        # 部分接受，大模型重新生成剩余部分
+        accepted_part = draft_tokens[:accepted_count]
+        remaining_part = main_model.generate_remaining(input_ids + accepted_part)
+        return accepted_part + remaining_part
+</code></pre>
+<h3 id="_28">总结</h3>
+<p>投机解码本质上是用<strong>计算资源换时间</strong>，通过小模型的"投机"来减少大模型的计算负担。它是一种聪明的工程优化，在不牺牲质量的前提下显著提升推理速度。</p></div>
+  <div class="pager"><a href="cx6.html">← CDDRS：细粒度语义增强的 RAG 检索</a><span></span></div>
+  <p class="src">内容来自 <a href="https://github.com/datawhalechina/happy-llm" target="_blank">Happy-LLM（Datawhale）</a>，遵循 CC BY-NC-SA 4.0。本页由本地工具生成。</p>
+</main></div><aside class="toc-rail"><div class="toc-rail-in"><div class="toc-rail-title">本讲目录</div><ul class="toc-list"><li class="toc-h2"><a href="#greedy-decoding">贪婪解码（Greedy Decoding）</a></li><li class="toc-h3"><a href="#_1">原理说明</a></li><li class="toc-h3"><a href="#_2">代码实现</a></li><li class="toc-h3"><a href="#_3">使用示例</a></li><li class="toc-h3"><a href="#_4">优缺点分析</a></li><li class="toc-h3"><a href="#_5">典型例子</a></li><li class="toc-h3"><a href="#_6">使用场景</a></li><li class="toc-h2"><a href="#sampling-decoding">采样解码（Sampling Decoding）</a></li><li class="toc-h3"><a href="#_7">原理说明</a></li><li class="toc-h3"><a href="#_8">关键参数</a></li><li class="toc-h3"><a href="#_9">代码实现</a></li><li class="toc-h3"><a href="#_10">使用示例</a></li><li class="toc-h3"><a href="#_11">温度参数详解</a></li><li class="toc-h3"><a href="#top-k">Top-k机制详解</a></li><li class="toc-h3"><a href="#_12">优缺点分析</a></li><li class="toc-h3"><a href="#_13">使用场景</a></li><li class="toc-h2"><a href="#beam-search">束搜索（Beam Search）</a></li><li class="toc-h3"><a href="#_14">原理说明</a></li><li class="toc-h3"><a href="#_15">关键概念</a></li><li class="toc-h3"><a href="#_17">代码实现</a></li><li class="toc-h3"><a href="#_18">束搜索过程示例</a></li><li class="toc-h3"><a href="#_19">使用示例</a></li><li class="toc-h3"><a href="#_20">优缺点分析</a></li><li class="toc-h3"><a href="#_21">束宽度选择建议</a></li><li class="toc-h3"><a href="#_22">使用场景</a></li><li class="toc-h2"><a href="#assisted-decoding">辅助模型投机解码（Assisted Decoding）</a></li><li class="toc-h3"><a href="#_23">原理说明</a></li><li class="toc-h3"><a href="#_24">工作流程</a></li><li class="toc-h3"><a href="#_25">关键优势</a></li><li class="toc-h3"><a href="#_26">具体例子对比</a></li><li class="toc-h3"><a href="#_27">技术实现要点</a></li><li class="toc-h3"><a href="#_28">总结</a></li></ul></div></aside></div><script>window.HAPPYLLM_SEARCH = [{"page": "c00.html", "title": "学习与环境准备", "part": "准备", "brief": "分章依赖、硬件建议、Python 环境与各章实践入口。先读这一页再动手。", "headings": [{"id": "1", "name": "1. 阅读与实践建议", "level": 2}, {"id": "2", "name": "2. 分章环境说明", "level": 2}, {"id": "3", "name": "3. 通用准备步骤", "level": 2}, {"id": "4", "name": "4. 第六章快速开始", "level": 2}, {"id": "5", "name": "5. 第八章快速开始", "level": 2}, {"id": "51", "name": "5.1 创建独立环境", "level": 3}, {"id": "52", "name": "5.2 登录并验证连接", "level": 3}, {"id": "53", "name": "5.3 推荐实践顺序", "level": 3}, {"id": "6", "name": "6. 常见问题", "level": 2}, {"id": "61", "name": "6.1 为什么不提供统一的根目录依赖？", "level": 3}, {"id": "62-gpu", "name": "6.2 没有多卡 GPU 是否还能学习第六章？", "level": 3}, {"id": "63-gpu", "name": "6.3 第八章是否需要本地 GPU？", "level": 3}, {"id": "64", "name": "6.4 从哪一章开始动手最合适？", "level": 3}]}, {"page": "c01.html", "title": "前言：为什么写这本书", "part": "准备", "brief": "Happy-LLM 的缘起、读者画像，以及“原理 + 动手”的学习方法。", "headings": [{"id": "_1", "name": "写给读者的建议", "level": 2}]}, {"page": "c02.html", "title": "NLP 基础概念", "part": "基础", "brief": "NLP 是什么、发展史、核心任务，以及从词袋到子词的文本表示演进。", "headings": [{"id": "11-nlp", "name": "1.1 什么是 NLP", "level": 2}, {"id": "12-nlp", "name": "1.2 NLP 发展历程", "level": 2}, {"id": "1940-1960", "name": "早期探索（1940年代 - 1960年代）", "level": 3}, {"id": "1970-1990", "name": "符号主义与统计方法（1970年代 - 1990年代）", "level": 3}, {"id": "2000", "name": "机器学习与深度学习（2000年代至今）", "level": 3}, {"id": "13-nlp", "name": "1.3 NLP 任务", "level": 2}, {"id": "131", "name": "1.3.1 中文分词", "level": 3}, {"id": "132", "name": "1.3.2 子词切分", "level": 3}, {"id": "133", "name": "1.3.3 词性标注", "level": 3}, {"id": "134", "name": "1.3.4 文本分类", "level": 3}, {"id": "135", "name": "1.3.5 实体识别", "level": 3}, {"id": "136", "name": "1.3.6 关系抽取", "level": 3}, {"id": "137", "name": "1.3.7 文本摘要", "level": 3}, {"id": "138", "name": "1.3.8 机器翻译", "level": 3}, {"id": "139", "name": "1.3.9 自动问答", "level": 3}, {"id": "14", "name": "1.4 文本表示的发展历程", "level": 2}, {"id": "141", "name": "1.4.1 词向量", "level": 3}, {"id": "142", "name": "1.4.2 语言模型", "level": 3}, {"id": "143-word2vec", "name": "1.4.3 Word2Vec", "level": 3}, {"id": "144-elmo", "name": "1.4.4 ELMo", "level": 3}, {"id": "_1", "name": "参考文献", "level": 2}]}, {"page": "c03.html", "title": "Transformer 架构", "part": "基础", "brief": "注意力机制、Self-Attention、位置编码与 Encoder-Decoder，手写一个 Transformer。", "headings": [{"id": "21", "name": "2.1 注意力机制", "level": 2}, {"id": "211", "name": "2.1.1 什么是注意力机制", "level": 3}, {"id": "212", "name": "2.1.2 深入理解注意力机制", "level": 3}, {"id": "213", "name": "2.1.3 注意力机制的实现", "level": 3}, {"id": "214", "name": "2.1.4 自注意力", "level": 3}, {"id": "215", "name": "2.1.5 掩码自注意力", "level": 3}, {"id": "216", "name": "2.1.6 多头注意力", "level": 3}, {"id": "22-encoder-decoder", "name": "2.2 Encoder-Decoder", "level": 2}, {"id": "221-seq2seq", "name": "2.2.1 Seq2Seq 模型", "level": 3}, {"id": "222", "name": "2.2.2 前馈神经网络", "level": 3}, {"id": "223", "name": "2.2.3 层归一化", "level": 3}, {"id": "224", "name": "2.2.4 残差连接", "level": 3}, {"id": "225-encoder", "name": "2.2.5 Encoder", "level": 3}, {"id": "226-decoder", "name": "2.2.6 Decoder", "level": 3}, {"id": "23-transformer", "name": "2.3 搭建一个 Transformer", "level": 2}, {"id": "231-embedding", "name": "2.3.1 Embedding 层", "level": 3}, {"id": "232", "name": "2.3.2 位置编码", "level": 3}, {"id": "233-transformer", "name": "2.3.3 一个完整的 Transformer", "level": 3}]}, {"page": "c04.html", "title": "预训练语言模型", "part": "基础", "brief": "Encoder-only、Encoder-Decoder、Decoder-only 三条技术路线与代表模型。", "headings": [{"id": "31-encoder-only-plm", "name": "3.1 Encoder-only PLM", "level": 2}, {"id": "311-bert", "name": "3.1.1 BERT", "level": 3}, {"id": "312-roberta", "name": "3.1.2 RoBERTa", "level": 3}, {"id": "313-albert", "name": "3.1.3 ALBERT", "level": 3}, {"id": "32-encoder-decoder-plm", "name": "3.2 Encoder-Decoder PLM", "level": 2}, {"id": "321-t5", "name": "3.2.1 T5", "level": 3}, {"id": "33-decoder-only-plm", "name": "3.3 Decoder-Only PLM", "level": 2}, {"id": "331-gpt", "name": "3.3.1 GPT", "level": 3}, {"id": "332-llama", "name": "3.3.2 LLaMA", "level": 3}, {"id": "333-glm", "name": "3.3.3 GLM", "level": 3}]}, {"page": "c05.html", "title": "大语言模型", "part": "基础", "brief": "LLM 的定义、训练策略、涌现能力与 Scaling Law。", "headings": [{"id": "41-llm", "name": "4.1 什么是 LLM", "level": 2}, {"id": "411-llm", "name": "4.1.1 LLM 的定义", "level": 3}, {"id": "412-llm", "name": "4.1.2 LLM 的能力", "level": 3}, {"id": "413-llm", "name": "4.1.3 LLM 的特点", "level": 3}, {"id": "42-llm", "name": "4.2 如何训练一个 LLM", "level": 2}, {"id": "421-pretrain", "name": "4.2.1 Pretrain", "level": 3}, {"id": "422-sft", "name": "4.2.2 SFT", "level": 3}, {"id": "423-rlhf", "name": "4.2.3 RLHF", "level": 3}]}, {"page": "c06.html", "title": "动手搭建大模型（LLaMA2）", "part": "实战", "brief": "从 RMSNorm、RoPE、Attention 到完整 LLaMA2，训练 Tokenizer 并预训练 215M 小模型。", "headings": [{"id": "51-llama2", "name": "5.1 动手实现一个 LLaMA2 大模型", "level": 2}, {"id": "511", "name": "5.1.1 定义超参数", "level": 3}, {"id": "512-rmsnorm", "name": "5.1.2 构建 RMSNorm", "level": 3}, {"id": "513-llama2-attention", "name": "5.1.3 构建 LLaMA2 Attention", "level": 3}, {"id": "514-llama2-mlp", "name": "5.1.4 构建 LLaMA2 MLP模块", "level": 3}, {"id": "515-llama2-decoder-layer", "name": "5.1.5 LLaMA2 Decoder Layer", "level": 3}, {"id": "516-llama2", "name": "5.1.6 构建 LLaMA2 模型", "level": 3}, {"id": "52-tokenizer", "name": "5.2 训练 Tokenizer", "level": 2}, {"id": "521-word-based-tokenizer", "name": "5.2.1 Word-based Tokenizer", "level": 3}, {"id": "522-character-based-tokenizer", "name": "5.2.2 Character-based Tokenizer", "level": 3}, {"id": "523-subword-tokenizer", "name": "5.2.3 Subword Tokenizer", "level": 3}, {"id": "524-tokenizer", "name": "5.2.4 训练一个 Tokenizer", "level": 3}, {"id": "53-llm", "name": "5.3 预训练一个小型LLM", "level": 2}, {"id": "531", "name": "5.3.1 数据下载", "level": 3}, {"id": "532-tokenizer", "name": "5.3.2 训练 Tokenizer", "level": 3}, {"id": "533-dataset", "name": "5.3.3 Dataset", "level": 3}, {"id": "534", "name": "5.3.4 预训练", "level": 3}, {"id": "535-sft", "name": "5.3.5 SFT 训练", "level": 3}, {"id": "536", "name": "5.3.6 使用模型生成文本", "level": 3}]}, {"page": "c07.html", "title": "大模型训练流程实践", "part": "实战", "brief": "Transformers、Trainer、DeepSpeed、SFT、LoRA/QLoRA 的完整训练链路。", "headings": [{"id": "61", "name": "6.1 模型预训练", "level": 2}, {"id": "611", "name": "6.1.1 框架介绍", "level": 3}, {"id": "612-llm", "name": "6.1.2 初始化 LLM", "level": 3}, {"id": "613", "name": "6.1.3 预训练数据处理", "level": 3}, {"id": "614-trainer", "name": "6.1.4 使用 Trainer 进行训练", "level": 3}, {"id": "615-deepspeed", "name": "6.1.5 使用 DeepSpeed 实现分布式训练", "level": 3}, {"id": "62", "name": "6.2 模型有监督微调", "level": 2}, {"id": "621-pretrain-vs-sft", "name": "6.2.1 Pretrain VS SFT", "level": 3}, {"id": "622", "name": "6.2.2 微调数据处理", "level": 3}, {"id": "63", "name": "6.3 高效微调", "level": 2}, {"id": "631", "name": "6.3.1 高效微调方案", "level": 3}, {"id": "632-lora", "name": "6.3.2 LoRA 微调", "level": 3}, {"id": "633-lora", "name": "6.3.3 LoRA 微调的原理", "level": 3}, {"id": "634-lora", "name": "6.3.4 LoRA 的代码实现", "level": 3}, {"id": "635-peft-lora", "name": "6.3.5 使用 peft 实现 LoRA 微调", "level": 3}, {"id": "64", "name": "6.4 偏好对齐", "level": 2}, {"id": "641", "name": "6.4.1 为什么需要偏好对齐", "level": 3}, {"id": "642", "name": "6.4.2 主流方法概览", "level": 3}, {"id": "643", "name": "6.4.3 与本章前文的衔接", "level": 3}, {"id": "644", "name": "6.4.4 学习与实践建议", "level": 3}]}, {"page": "c08.html", "title": "第六章实践说明", "part": "实战", "brief": "第 6 章代码入口、推荐顺序、环境建议与“先调通再扩大规模”的调试策略。", "headings": [{"id": "1", "name": "1. 本章包含什么", "level": 2}, {"id": "2", "name": "2. 推荐学习顺序", "level": 2}, {"id": "3", "name": "3. 代码入口", "level": 2}, {"id": "4", "name": "4. 环境建议", "level": 2}, {"id": "5", "name": "5. 实践建议", "level": 2}, {"id": "51", "name": "5.1 先调通路径，再扩大规模", "level": 3}, {"id": "52", "name": "5.2 先看懂数据，再启动训练", "level": 3}, {"id": "53", "name": "5.3 将偏好对齐作为进阶主题", "level": 3}]}, {"page": "c09.html", "title": "偏好对齐专题（选读）", "part": "实战", "brief": "RLHF、奖励模型与 DPO 的路线图；适合完成第 6 章后继续深入。", "headings": [{"id": "641", "name": "6.4.1 强化学习的基本原理", "level": 2}, {"id": "642", "name": "6.4.2 强化学习的目标", "level": 2}, {"id": "643", "name": "6.4.3 奖励模型", "level": 2}, {"id": "644", "name": "6.4.4 数据集构建", "level": 2}, {"id": "722", "name": "7.2.2 奖励模型训练", "level": 2}]}, {"page": "c10.html", "title": "大模型应用：评测、RAG、Agent", "part": "实战", "brief": "模型评测、检索增强生成（RAG）与智能体（Agent）工具调用。", "headings": [{"id": "71-llm", "name": "7.1 LLM 的评测", "level": 2}, {"id": "711-llm", "name": "7.1.1 LLM 的评测数据集", "level": 3}, {"id": "712", "name": "7.1.2 主流的评测榜单", "level": 3}, {"id": "713", "name": "7.1.3 特定的评测榜单", "level": 3}, {"id": "72-rag", "name": "7.2 RAG", "level": 2}, {"id": "721-rag", "name": "7.2.1 RAG 的基本原理", "level": 3}, {"id": "722-rag", "name": "7.2.2 搭建一个 RAG 框架", "level": 3}, {"id": "73-agent", "name": "7.3 Agent", "level": 2}, {"id": "731-llm-agent", "name": "7.3.1 什么是 LLM Agent？", "level": 3}, {"id": "732-llm-agent", "name": "7.3.2 LLM Agent 的类型", "level": 3}, {"id": "733-tiny-agent", "name": "7.3.3 动手构造一个 Tiny-Agent", "level": 3}]}, {"page": "c11.html", "title": "大模型强化学习（Agentic RL）", "part": "进阶", "brief": "GRPO、OPD、Search-R1、ReTool，以及基于 PyTRIO 的训练实践。", "headings": [{"id": "81-grpo", "name": "8.1 GRPO", "level": 2}, {"id": "811", "name": "8.1.1 从语言模型到强化学习策略", "level": 3}, {"id": "812-ppo-grpo", "name": "8.1.2 从 PPO 到 GRPO", "level": 3}, {"id": "813", "name": "8.1.3 奖励与可验证强化学习", "level": 3}, {"id": "814", "name": "8.1.4 策略比率与更新损失", "level": 3}, {"id": "815-grpo", "name": "8.1.5 从头实现同步版 GRPO", "level": 3}, {"id": "816", "name": "8.1.6 运行同步版与异步版", "level": 3}, {"id": "82-on-policy-distillation", "name": "8.2 On-Policy Distillation", "level": 2}, {"id": "821-on-policy-distillation", "name": "8.2.1 从离线蒸馏到 On-Policy Distillation", "level": 3}, {"id": "822-reverse-kl-token", "name": "8.2.2 Reverse KL 与逐 token 训练信号", "level": 3}, {"id": "823-teacher-student", "name": "8.2.3 Teacher 必须评价同一条 Student 轨迹", "level": 3}, {"id": "824-opd", "name": "8.2.4 从头实现同步版 OPD", "level": 3}, {"id": "825", "name": "8.2.5 运行同步版与异步版", "level": 3}, {"id": "83-search-r1", "name": "8.3 Search-R1", "level": 2}, {"id": "831", "name": "8.3.1 从固定检索到自主搜索", "level": 3}, {"id": "832-observation", "name": "8.3.2 搜索后端怎样变成环境 observation", "level": 3}, {"id": "833-rollout", "name": "8.3.3 多轮 rollout 状态机", "level": 3}, {"id": "834-token", "name": "8.3.4 工具协议与 token 连续性", "level": 3}, {"id": "835-reward-observation-mask", "name": "8.3.5 Reward、组内优势与 observation mask", "level": 3}, {"id": "836-pytrio-datum", "name": "8.3.6 构造多轮 PyTRIO Datum", "level": 3}, {"id": "837-rollout", "name": "8.3.7 从 rollout 到一次参数更新", "level": 3}, {"id": "838", "name": "8.3.8 运行、评测与实验边界", "level": 3}, {"id": "84-retool", "name": "8.4 ReTool", "level": 2}, {"id": "841", "name": "8.4.1 从工具调用格式到工具使用策略", "level": 3}, {"id": "842-cold-start", "name": "8.4.2 Cold-start、训练数据与工具协议", "level": 3}, {"id": "843-token", "name": "8.4.3 执行结果怎样接回真实 token 轨迹", "level": 3}, {"id": "844-outcome-reward-interpreter-feedback-mask", "name": "8.4.4 Outcome reward 与 interpreter feedback mask", "level": 3}, {"id": "845", "name": "8.4.5 代码执行环境与安全边界", "level": 3}, {"id": "846-rollout", "name": "8.4.6 多轮代码 rollout 怎样推进", "level": 3}, {"id": "847-pytrio-retool", "name": "8.4.7 使用 PyTRIO 训练 ReTool", "level": 3}, {"id": "848-retool", "name": "8.4.8 运行与评测 ReTool", "level": 3}, {"id": "_1", "name": "本章小结", "level": 2}, {"id": "_2", "name": "参考资料", "level": 2}]}, {"page": "c12.html", "title": "毕业项目与课程复盘", "part": "收尾", "brief": "把前面学到的内容串成一个可展示的项目，并完成课程复盘。", "headings": [{"id": "1", "name": "1. 项目怎么选", "level": 2}, {"id": "2", "name": "2. 交付物", "level": 2}, {"id": "3", "name": "3. 验收标准", "level": 2}, {"id": "4", "name": "4. 课程复盘", "level": 2}]}, {"page": "c13.html", "title": "12 周学习计划", "part": "附录", "brief": "每周读什么、跑什么、记什么；含环境准备、轻重两条路线与常见问题。", "headings": [{"id": "0", "name": "0. 先看这里：这门课怎么用", "level": 2}, {"id": "_1", "name": "三种入口，各管一件事", "level": 3}, {"id": "_2", "name": "每天开始学习", "level": 3}, {"id": "_3", "name": "每讲固定四步", "level": 3}, {"id": "1", "name": "1. 课程定位与先修", "level": 2}, {"id": "_4", "name": "适合谁", "level": 3}, {"id": "_5", "name": "先修补什么", "level": 3}, {"id": "_6", "name": "时间预算", "level": 3}, {"id": "2-0", "name": "2. 环境准备（第 0 周）", "level": 2}, {"id": "21", "name": "2.1 最低可用环境", "level": 3}, {"id": "22", "name": "2.2 按章安装", "level": 3}, {"id": "23-0", "name": "2.3 第 0 周检查清单", "level": 3}, {"id": "24", "name": "2.4 模型与数据下载", "level": 3}, {"id": "3-12", "name": "3. 12 周排期", "level": 2}, {"id": "0_1", "name": "第 0 周：准备", "level": 3}, {"id": "1-nlp", "name": "第 1 周：NLP 基础", "level": 3}, {"id": "2-transformer", "name": "第 2 周：Transformer", "level": 3}, {"id": "3", "name": "第 3 周：预训练语言模型", "level": 3}, {"id": "4", "name": "第 4 周：大语言模型", "level": 3}, {"id": "5-llama2", "name": "第 5 周：手写 LLaMA2（上）", "level": 3}, {"id": "6-llama2", "name": "第 6 周：手写 LLaMA2（下）", "level": 3}, {"id": "7-sft", "name": "第 7 周：训练框架与 SFT", "level": 3}, {"id": "8-peft", "name": "第 8 周：PEFT 与偏好对齐", "level": 3}, {"id": "9-rag-agent", "name": "第 9 周：应用层（评测 / RAG / Agent）", "level": 3}, {"id": "10-agentic-rl", "name": "第 10 周：Agentic RL（上）", "level": 3}, {"id": "11-agentic-rl", "name": "第 11 周：Agentic RL（下）", "level": 3}, {"id": "12", "name": "第 12 周：毕业项目与复盘", "level": 3}, {"id": "4-gpu", "name": "4. 两条路线：没 GPU 也能学", "level": 2}, {"id": "cpu-trio", "name": "轻量路径（CPU / 核显 / 无 TRIO）", "level": 3}, {"id": "gpu", "name": "完整路径（单卡 / 多卡 GPU）", "level": 3}, {"id": "5", "name": "5. 笔记与自测", "level": 2}, {"id": "_7", "name": "笔记模板", "level": 3}, {"id": "_8", "name": "自测", "level": 3}, {"id": "10", "name": "每周复盘（10 分钟）", "level": 3}, {"id": "6", "name": "6. 毕业项目", "level": 2}, {"id": "7", "name": "7. 常见问题", "level": 2}, {"id": "q1", "name": "Q1：必须按顺序学吗？", "level": 3}, {"id": "q2-gpu", "name": "Q2：没有 GPU 能学吗？", "level": 3}, {"id": "q3", "name": "Q3：数学不好怎么办？", "level": 3}, {"id": "q4", "name": "Q4：代码跑不通怎么办？", "level": 3}, {"id": "q5-8", "name": "Q5：第 8 章一定要学吗？", "level": 3}, {"id": "q6", "name": "Q6：学完能做什么？", "level": 3}, {"id": "8", "name": "8. 全量状态表（本地新增文件）", "level": 2}, {"id": "_9", "name": "重新生成课本", "level": 3}, {"id": "_10", "name": "更新上游课程", "level": 3}]}, {"page": "c14.html", "title": "分章自测清单", "part": "附录", "brief": "每章 5–6 个问题，合上书自测；说不清就回到对应小节。", "headings": [{"id": "1-nlp", "name": "第 1 章 · NLP 基础概念", "level": 2}, {"id": "2-transformer", "name": "第 2 章 · Transformer 架构", "level": 2}, {"id": "3", "name": "第 3 章 · 预训练语言模型", "level": 2}, {"id": "4", "name": "第 4 章 · 大语言模型", "level": 2}, {"id": "5", "name": "第 5 章 · 动手搭建大模型", "level": 2}, {"id": "6", "name": "第 6 章 · 大模型训练流程实践", "level": 2}, {"id": "7", "name": "第 7 章 · 大模型应用", "level": 2}, {"id": "8-agentic-rl", "name": "第 8 章 · 大模型强化学习（Agentic RL）", "level": 2}, {"id": "_1", "name": "拓展阅读（选做）", "level": 2}]}, {"page": "cx1.html", "title": "为什么微调 0.6B 的小模型", "part": "拓展阅读", "brief": "大模型已经很强，小模型微调的价值在哪里。", "headings": [{"id": "_1", "name": "微调模型的需求性", "level": 2}, {"id": "_2", "name": "配置环境 下载数据", "level": 2}, {"id": "_3", "name": "处理数据", "level": 2}, {"id": "_4", "name": "加载模型", "level": 2}, {"id": "lora-config", "name": "Lora Config", "level": 2}, {"id": "training-arguments", "name": "Training Arguments", "level": 2}, {"id": "swanlab", "name": "SwanLab 简介", "level": 2}, {"id": "_5", "name": "测试文本", "level": 2}]}, {"page": "cx2.html", "title": "Transformer 整体模块设计解读", "part": "拓展阅读", "brief": "从模块设计角度再看一遍 Transformer。", "headings": [{"id": "encoder-decoder", "name": "从经典架构开始：Encoder-Decoder结构", "level": 2}, {"id": "positional-encoding", "name": "Positional Encoding：位置编码设计", "level": 2}, {"id": "_1", "name": "位置编码的设计原则", "level": 3}, {"id": "_2", "name": "三角函数编码", "level": 3}, {"id": "_3", "name": "位置信息的传递机制", "level": 3}, {"id": "pytorchapitransformer", "name": "从PyTorch源码API来理解transformer的架构设计", "level": 2}, {"id": "transformer", "name": "顶层Transformer类的设计", "level": 3}, {"id": "_4", "name": "模块化设计", "level": 3}, {"id": "forward", "name": "Forward函数：编排计算流程", "level": 3}, {"id": "mask", "name": "因果掩码mask", "level": 3}, {"id": "transformer_1", "name": "Transformer框架", "level": 3}, {"id": "encoder", "name": "Encoder编码器层", "level": 2}, {"id": "_5", "name": "多头注意力的设计", "level": 3}, {"id": "_6", "name": "前馈神经网络", "level": 3}, {"id": "encoder_1", "name": "Encoder编码器层的组件实例化", "level": 3}, {"id": "encoderforward", "name": "Encoder编码器前向传播forward: 编排计算流程", "level": 3}, {"id": "encoder_2", "name": "Encoder编码器的串联", "level": 3}, {"id": "decoder", "name": "Decoder解码器", "level": 2}, {"id": "decoder_1", "name": "Decoder解码器两种注意力机制的区别", "level": 3}, {"id": "decoderforward", "name": "Decoder解码器forward：编排流程", "level": 3}, {"id": "_7", "name": "注意力机制的核心计算", "level": 2}, {"id": "_8", "name": "注意力机制的直观理解", "level": 3}, {"id": "scaled-dot-product-attention", "name": "Scaled Dot-Product Attention", "level": 3}, {"id": "_9", "name": "注意力计算的代码实现", "level": 3}]}, {"page": "cx3.html", "title": "文本数据处理详解", "part": "拓展阅读", "brief": "预训练语料从原始文本到训练样本的完整处理流程。", "headings": [{"id": "1", "name": "1.理解词嵌入", "level": 2}, {"id": "2", "name": "2.分词", "level": 2}, {"id": "3id", "name": "3.将标记转换为标记ID", "level": 2}, {"id": "4", "name": "4.添加特殊上下文标记", "level": 2}, {"id": "5", "name": "5.字节对编码", "level": 2}, {"id": "6", "name": "6.使用滑动窗口进行数据采样", "level": 2}, {"id": "7", "name": "7.创建词嵌入", "level": 2}, {"id": "8", "name": "8.编码词位置", "level": 2}, {"id": "_1", "name": "贡献者主页", "level": 2}]}, {"page": "cx4.html", "title": "Qwen3-VL：超小中文多模态模型的拼接微调", "part": "拓展阅读", "brief": "多模态模型拼接微调的工程实践。", "headings": [{"id": "_1", "name": "摘要", "level": 2}, {"id": "_2", "name": "目录", "level": 2}, {"id": "smolvlm2", "name": "SmolVLM2的背景知识", "level": 2}, {"id": "_3", "name": "模型拼接和微调思路简介", "level": 2}, {"id": "_4", "name": "模型拼接实现和关键代码讲解", "level": 2}, {"id": "smolvlm2tokenizers", "name": "第一处改动：SmolVLM2的Tokenizers部分", "level": 3}, {"id": "smolvlm2smollm2qwen3-06b", "name": "第二处改动：替换SmolVLM2的SmolLM2模型为Qwen3-0.6B", "level": 3}, {"id": "_5", "name": "第三处改动：构建和替换特征映射层", "level": 3}, {"id": "_6", "name": "微调数据集构建", "level": 2}, {"id": "_7", "name": "微调方法与代码实现", "level": 2}, {"id": "_8", "name": "冻结模型参数微调", "level": 3}, {"id": "_9", "name": "文本长度，损失掩码和截断策略", "level": 3}, {"id": "_10", "name": "微调超参数设置", "level": 3}, {"id": "_11", "name": "训练环境", "level": 3}, {"id": "_12", "name": "训练代码实现", "level": 3}, {"id": "_13", "name": "微调训练&结果展示", "level": 2}, {"id": "_14", "name": "环境安装与微调代码执行", "level": 3}, {"id": "_15", "name": "小批量微调训练", "level": 3}, {"id": "_16", "name": "完整微调训练结果展示", "level": 3}, {"id": "_17", "name": "模型推理与效果分析", "level": 3}, {"id": "_18", "name": "代码及数据集链接汇总", "level": 2}, {"id": "_19", "name": "参考资料", "level": 2}]}, {"page": "cx5.html", "title": "S1：Thinking Budget with vLLM", "part": "拓展阅读", "brief": "用 vLLM 控制推理时的思考预算。", "headings": [{"id": "_1", "name": "代码实现", "level": 2}, {"id": "_2", "name": "结果分析", "level": 2}]}, {"page": "cx6.html", "title": "CDDRS：细粒度语义增强的 RAG 检索", "part": "拓展阅读", "brief": "用细粒度语义信息改进 RAG 检索。", "headings": [{"id": "_1", "name": "项目动机", "level": 2}, {"id": "_2", "name": "前置实现", "level": 2}, {"id": "1-llm", "name": "1. 实现 LLM 模块", "level": 3}, {"id": "2-embedding", "name": "2. 实现 Embedding 模块", "level": 3}, {"id": "3", "name": "3. 实现文档预处理模块", "level": 3}, {"id": "_3", "name": "核心实现", "level": 2}, {"id": "_4", "name": "动态语义知识分块", "level": 3}, {"id": "_5", "name": "建筑文档审查系统", "level": 3}, {"id": "_18", "name": "实际应用示例", "level": 2}, {"id": "_19", "name": "扩展性说明", "level": 2}, {"id": "_20", "name": "写在最后", "level": 2}, {"id": "_21", "name": "致谢", "level": 2}, {"id": "_22", "name": "源码获取", "level": 2}, {"id": "_23", "name": "引用", "level": 2}]}, {"page": "cx7.html", "title": "大模型生成 Token 的方式", "part": "拓展阅读", "brief": "贪心、采样、Beam Search 等解码策略。", "headings": [{"id": "greedy-decoding", "name": "贪婪解码（Greedy Decoding）", "level": 2}, {"id": "_1", "name": "原理说明", "level": 3}, {"id": "_2", "name": "代码实现", "level": 3}, {"id": "_3", "name": "使用示例", "level": 3}, {"id": "_4", "name": "优缺点分析", "level": 3}, {"id": "_5", "name": "典型例子", "level": 3}, {"id": "_6", "name": "使用场景", "level": 3}, {"id": "sampling-decoding", "name": "采样解码（Sampling Decoding）", "level": 2}, {"id": "_7", "name": "原理说明", "level": 3}, {"id": "_8", "name": "关键参数", "level": 3}, {"id": "_9", "name": "代码实现", "level": 3}, {"id": "_10", "name": "使用示例", "level": 3}, {"id": "_11", "name": "温度参数详解", "level": 3}, {"id": "top-k", "name": "Top-k机制详解", "level": 3}, {"id": "_12", "name": "优缺点分析", "level": 3}, {"id": "_13", "name": "使用场景", "level": 3}, {"id": "beam-search", "name": "束搜索（Beam Search）", "level": 2}, {"id": "_14", "name": "原理说明", "level": 3}, {"id": "_15", "name": "关键概念", "level": 3}, {"id": "_17", "name": "代码实现", "level": 3}, {"id": "_18", "name": "束搜索过程示例", "level": 3}, {"id": "_19", "name": "使用示例", "level": 3}, {"id": "_20", "name": "优缺点分析", "level": 3}, {"id": "_21", "name": "束宽度选择建议", "level": 3}, {"id": "_22", "name": "使用场景", "level": 3}, {"id": "assisted-decoding", "name": "辅助模型投机解码（Assisted Decoding）", "level": 2}, {"id": "_23", "name": "原理说明", "level": 3}, {"id": "_24", "name": "工作流程", "level": 3}, {"id": "_25", "name": "关键优势", "level": 3}, {"id": "_26", "name": "具体例子对比", "level": 3}, {"id": "_27", "name": "技术实现要点", "level": 3}, {"id": "_28", "name": "总结", "level": 3}]}]; window.HAPPYLLM_CORE = ["00", "01", "02", "03", "04", "05", "06", "07", "08", "10", "11", "12"];</script><script>
+const SEARCH = window.HAPPYLLM_SEARCH || [];
+const CORE = window.HAPPYLLM_CORE || [];
+const input = document.getElementById("searchInput");
+const box = document.getElementById("searchResults");
+function esc(s){
+  return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function renderSearch(q){
+  if(!input || !box) return;
+  q = q.trim();
+  if(!q){ box.hidden = true; box.innerHTML = ""; return; }
+  const hits = [];
+  for(const ch of SEARCH){
+    if(ch.title.includes(q) || (ch.brief||"").includes(q)){
+      hits.push({href:ch.page, title:ch.title, meta:ch.part + " · 章节"});
+    }
+    for(const h of (ch.headings || [])){
+      if(h.name.includes(q)){
+        hits.push({href:ch.page + "#" + h.id, title:h.name, meta:ch.title});
+      }
+      if(hits.length >= 18) break;
+    }
+    if(hits.length >= 18) break;
+  }
+  box.innerHTML = hits.length
+    ? hits.slice(0, 14).map(h => `<a class="search-hit" href="${esc(h.href)}"><span class="hit-title">${esc(h.title)}</span><span class="hit-meta">${esc(h.meta)}</span></a>`).join("")
+    : '<div class="search-empty">没有找到，换个关键词？</div>';
+  box.hidden = false;
+}
+if(input && box){
+  input.addEventListener("input", e => renderSearch(e.target.value));
+  input.addEventListener("keydown", e => {
+    if(e.key === "Escape"){ box.hidden = true; input.blur(); }
+    if(e.key === "Enter"){
+      const a = box.querySelector("a");
+      if(a){ location.href = a.getAttribute("href"); }
+    }
+  });
+  document.addEventListener("click", e => {
+    if(!e.target.closest(".search-wrap")) box.hidden = true;
+  });
+}
+</script><script>
+const LS_KEY="happyllm-progress-v1";
+let lastProgress="";
+try{
+  const wm=window.name||"";
+  if(wm.startsWith("happyllm-progress:")) lastProgress=wm.slice("happyllm-progress:".length);
+}catch(e){}
+try{
+  const hp=new URLSearchParams(location.hash.replace(/^#/,"")).get("p");
+  if(hp) lastProgress=hp;
+}catch(e){}
+function rememberProgress(){
+  try{ window.name="happyllm-progress:"+lastProgress; }catch(e){}
+}
+function progressHash(){ return lastProgress ? "#p="+lastProgress : ""; }
+function loadDone(){
+  let ids=[];
+  let h="";
+  try{ h=new URLSearchParams(location.hash.replace(/^#/,"")).get("p")||""; }catch(e){}
+  if(!h) h=lastProgress;
+  if(h) ids=h.split(",").filter(Boolean);
+  else { try{ ids=JSON.parse(localStorage.getItem(LS_KEY)||"[]"); }catch(e){ ids=[]; } }
+  return new Set(ids);
+}
+function saveDone(done){
+  const arr=[...done];
+  lastProgress=arr.join(",");
+  rememberProgress();
+  try{ localStorage.setItem(LS_KEY,JSON.stringify(arr)); }catch(e){}
+  const hash=arr.length?"#p="+arr.join(","):"#";
+  try{ history.replaceState(null,"",hash); }catch(e){ location.hash=hash; }
+}
+window.addEventListener("hashchange",()=>{
+  try{
+    const p=new URLSearchParams(location.hash.replace(/^#/,"")).get("p");
+    if(p!==null){ lastProgress=p; rememberProgress(); }
+  }catch(e){}
+});
+function paintProgress(){
+  const core=window.HAPPYLLM_CORE||[];
+  const done=loadDone();
+  const n=core.length,k=core.filter(i=>done.has(i)).length;
+  const pct=n?k/n*100:0;
+  const sideCount=document.getElementById("sideCount");
+  if(sideCount) sideCount.textContent=`${k} / ${n}`;
+  const topProgress=document.getElementById("topProgress");
+  if(topProgress) topProgress.textContent=`${k} / ${n}`;
+  const cnt=document.getElementById("cnt");
+  if(cnt) cnt.textContent=`已学 ${k} / ${n}`;
+  ["sideFill","fill"].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el) el.style.width=pct+"%";
+  });
+}
+function goNextUnread(){
+  const core=window.HAPPYLLM_CORE||[];
+  const done=loadDone();
+  const next=core.find(id=>!done.has(id)) || core[core.length-1];
+  if(next) location.href="c"+next+".html"+progressHash();
+}
+document.addEventListener("click",function(e){
+  const a=e.target.closest("a[href]");
+  if(!a) return;
+  rememberProgress();
+  const href=a.getAttribute("href");
+  if(!href || href.startsWith("http") || href.startsWith("#") || href.startsWith("assets/")) return;
+  const ph=progressHash();
+  if(ph && !href.includes("#")) a.setAttribute("href",href+ph);
+});
+document.getElementById("continueBtn")?.addEventListener("click", goNextUnread);
+const menuBtn=document.getElementById("menuBtn");
+const overlay=document.getElementById("sideOverlay");
+function closeNav(){ document.body.classList.remove("nav-open"); }
+function openNav(){
+  document.body.classList.add("nav-open");
+  requestAnimationFrame(()=>{
+    const a=document.querySelector(".nav-item.active");
+    if(a) a.scrollIntoView({block:"center"});
+  });
+}
+menuBtn?.addEventListener("click",()=>{
+  if(document.body.classList.contains("nav-open")) closeNav(); else openNav();
+});
+overlay?.addEventListener("click",closeNav);
+document.querySelectorAll(".nav-item").forEach(a=>a.addEventListener("click",closeNav));
+if(window.matchMedia("(min-width: 981px)").matches){
+  const activeNav=document.querySelector(".nav-item.active");
+  if(activeNav) requestAnimationFrame(()=>activeNav.scrollIntoView({block:"center"}));
+}
+const spyHeads=[...document.querySelectorAll(".article-body h2[id], .article-body h3[id]")];
+if(spyHeads.length && "IntersectionObserver" in window){
+  const links=new Map([...document.querySelectorAll(".toc-list a")].map(a=>[a.getAttribute("href").slice(1),a]));
+  const obs=new IntersectionObserver(entries=>{
+    for(const en of entries){
+      if(en.isIntersecting){
+        links.forEach(a=>a.classList.remove("active"));
+        const a=links.get(en.target.id);
+        if(a) a.classList.add("active");
+      }
+    }
+  },{rootMargin:"-15% 0px -75% 0px"});
+  spyHeads.forEach(h=>obs.observe(h));
+}
+paintProgress();
+</script><script>
+const chapterId=document.body.dataset.id;
+const markBox=document.getElementById("markdone");
+if(markBox){
+  const chapterDone=loadDone();
+  markBox.checked=chapterDone.has(chapterId);
+  markBox.addEventListener("change",()=>{
+    if(markBox.checked) chapterDone.add(chapterId); else chapterDone.delete(chapterId);
+    saveDone(chapterDone);
+    paintProgress();
+  });
+}
+</script></body></html>

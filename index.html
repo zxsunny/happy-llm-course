@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Happy-LLM · 从零开始构建大模型</title>
+<style>
+  :root{--ink:#202124;--dim:#5f6368;--line:#dadce0;--paper:#f8f9fa;--accent:#1a73e8;--accent2:#d93025}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
+    background:var(--paper);color:var(--ink);
+    font:16px/1.8 -apple-system,BlinkMacSystemFont,"Google Sans","Segoe UI",Roboto,"PingFang SC","Noto Sans SC",sans-serif;
+    -webkit-font-smoothing:antialiased;padding:24px}
+  .card{max-width:640px;width:100%;border:1px solid #e8eaed;border-radius:16px;
+    padding:44px 44px 40px;background:#fff;position:relative;overflow:hidden;
+    box-shadow:0 1px 3px rgba(60,64,67,.12),0 8px 24px rgba(60,64,67,.08)}
+  .card::before{content:"";position:absolute;top:0;left:0;right:0;height:4px;
+    background:linear-gradient(90deg,#1a73e8,#4285f4 45%,#f9ab00 72%,#d93025)}
+  .kicker{font:14px/1.6 -apple-system,"PingFang SC",sans-serif;letter-spacing:.12em;
+    color:#5f6368;font-weight:500}
+  h1{font-size:46px;line-height:1.2;margin:.18em 0 .2em;color:#202124;
+    font-weight:700;letter-spacing:-.02em}
+  .sub{color:#5f6368;margin:0 0 26px;font:19px/1.8 -apple-system,"PingFang SC",sans-serif}
+  .btn{display:inline-block;padding:12px 22px;border-radius:8px;
+    background:#1a73e8;color:#fff;text-decoration:none;
+    font:17px/1 -apple-system,"PingFang SC",sans-serif;font-weight:500;
+    box-shadow:0 1px 2px rgba(60,64,67,.2)}
+  .btn:hover{background:#1765cc}
+  .links{margin-top:26px;display:flex;flex-wrap:wrap;gap:10px}
+  .links a{padding:8px 14px;border:1px solid #dadce0;border-radius:999px;
+    text-decoration:none;color:#3c4043;background:#fff;
+    font:15px/1.4 -apple-system,"PingFang SC",sans-serif}
+  .links a:hover{border-color:#d2e3fc;color:#1a73e8;background:#f8fbff}
+  .note{margin-top:28px;padding-top:18px;border-top:1px solid #e8eaed;
+    color:#5f6368;font:15px/1.8 -apple-system,"PingFang SC",sans-serif}
+  code{background:#f1f3f4;padding:.1em .35em;border-radius:4px;
+    font:0.88em "SF Mono",Menlo,Consolas,monospace}
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="kicker">DATAWHALE · 开源课程</div>
+    <h1>Happy-LLM</h1>
+    <p class="sub">从零开始构建大模型 · 8 章正文 + 拓展阅读<br>
+      左侧章节栏、全文搜索、阅读进度、公式与代码高亮。</p>
+    <a class="btn" href="课本/index.html">进入课程 →</a>
+    <div class="links">
+      <a href="课本/c13.html">12 周学习计划</a>
+      <a href="课本/c14.html">分章自测</a>
+      <a href="课本/c12.html">毕业项目</a>
+      <a href="笔记/模板.md">笔记模板</a>
+    </div>
+    <p class="note">
+      要跑代码，先在 Finder 里双击 <code>开始学习.command</code>，它会后台启动 Jupyter 并打开课本。<br>
+      只读不跑也可以：直接点「进入课程」。公式和代码高亮需要联网加载 CDN。
+    </p>
+  </div>
+</body>
+</html>
