@@ -57,7 +57,7 @@ class GovernanceTests(unittest.TestCase):
 
 class BookTests(unittest.TestCase):
     EXPECTED = ["index", "c00", "c01", "c02", "c03", "c04", "c05", "c06", "c07",
-                "c08", "c09", "c10", "c11", "c12", "c13", "c14",
+                "c08", "c09", "c10", "c11", "c12", "c13", "c14", "c15", "c16",
                 "cx1", "cx2", "cx3", "cx4", "cx5", "cx6", "cx7"]
 
     def test_expected_pages_exist(self):
@@ -93,6 +93,31 @@ class BookTests(unittest.TestCase):
         marker = BOOK / ".jupyter-url"
         self.assertTrue(marker.is_file(), "缺少 课本/.jupyter-url")
         self.assertRegex(marker.read_text(encoding="utf-8").strip(), r"^http://localhost:\d+$")
+
+    def test_recall_box_on_content_pages(self):
+        for page_id in ["c00", "c03", "c11", "cx1"]:
+            text = (BOOK / f"{page_id}.html").read_text(encoding="utf-8")
+            self.assertIn('class="recall-box"', text, f"{page_id}.html 缺少闭卷回忆框")
+        for page_id in ["c12", "c13", "c14", "c15", "c16"]:
+            text = (BOOK / f"{page_id}.html").read_text(encoding="utf-8")
+            self.assertNotIn('class="recall-box"', text, f"{page_id}.html 不应有闭卷回忆框")
+
+    def test_method_and_checklist_pages(self):
+        method = (BOOK / "c15.html").read_text(encoding="utf-8")
+        self.assertIn("学习方法", method)
+        self.assertIn("D1 / D3 / D7", method)
+        checklist = (BOOK / "c16.html").read_text(encoding="utf-8")
+        self.assertIn("代码验收清单", checklist)
+        self.assertIn("RMSNorm", checklist)
+        self.assertIn("GRPO", checklist)
+        self.assertIn("ReTool", checklist)
+
+    def test_error_book_template_exists(self):
+        note = ROOT / "笔记" / "错题本.md"
+        self.assertTrue(note.is_file(), "缺少 笔记/错题本.md")
+        text = note.read_text(encoding="utf-8")
+        self.assertIn("D1", text)
+        self.assertIn("修正", text)
 
 
 class ScriptTests(unittest.TestCase):

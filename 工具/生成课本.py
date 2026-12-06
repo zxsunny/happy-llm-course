@@ -165,6 +165,22 @@ CHAPTERS = [
         code=[],
         appendix=True,
     ),
+    dict(
+        id="15", part="附录", week="随时查阅",
+        title="学习方法：把课程用起来",
+        src="课程资料/学习方法.md",
+        brief="闭卷回忆、及时反馈、间隔复习、混合练习、修正记录；附证据与边界。",
+        code=[],
+        appendix=True,
+    ),
+    dict(
+        id="16", part="附录", week="随时查阅",
+        title="代码验收清单",
+        src="课程资料/代码验收清单.md",
+        brief="第 2/5/6/7/8 章的形状、行为、loss mask 与安全检查。",
+        code=[],
+        appendix=True,
+    ),
 ]
 
 EXTRAS = [
@@ -222,6 +238,7 @@ EXTRAS = [
 ALL = CHAPTERS + EXTRAS
 BY_SRC = {c["src"].replace("\\", "/"): c for c in ALL}
 CORE_IDS = [c["id"] for c in CHAPTERS if not c.get("optional") and not c.get("appendix")]
+NO_RECALL = {"12", "13", "14", "15", "16"}
 PART_ORDER = ["准备", "基础", "实战", "进阶", "收尾", "附录", "拓展阅读"]
 
 # ---------------------------------------------------------------- 路径与资源
@@ -601,6 +618,16 @@ h1 .badge{font-size:12px;vertical-align:6px}
 .pager{display:flex;justify-content:space-between;gap:16px;margin-top:60px;
   padding-top:22px;border-top:1px solid var(--line);font:14px/1.6 var(--ui)}
 .pager a{text-decoration:none;color:var(--accent);font-weight:600}
+.recall-box{margin:48px 0 0;padding:20px 22px;background:#f8fbff;border:1px solid #d2e3fc;border-radius:14px}
+.recall-head{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.recall-head h2{font:600 21px/1.4 var(--ui);margin:0;border:none;padding:0;color:#174ea6}
+.recall-badge{display:inline-block;padding:2px 8px;border-radius:99px;background:#e8f0fe;color:#1a73e8;
+  font:12px/1.6 var(--ui);font-weight:600;white-space:nowrap}
+.recall-box p{font:17px/1.8 var(--ui);color:#3c4043;margin:0 0 8px}
+.recall-box ol{margin:0 0 10px 1.2em;padding:0;font:17px/1.9 var(--ui);color:#3c4043}
+.recall-box li{margin:4px 0}
+.recall-note{font-size:15px!important;color:#5f6368!important;margin-top:10px!important}
+.recall-note code{font-size:.92em}
 .src{margin-top:34px;color:var(--dim);font:12px/1.7 var(--ui)}
 .badge{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;
   background:#eef2ff;color:#4f46e5;font:10px/1.6 var(--ui);vertical-align:2px}
@@ -1273,6 +1300,8 @@ def sidebar_html(active_id: str | None) -> str:
   <div class="side-links">
     <a href="c13.html">12 周计划</a>
     <a href="c14.html">自测</a>
+    <a href="c15.html">学习方法</a>
+    <a href="c16.html">代码验收</a>
     <a href="c12.html">毕业项目</a>
     <a href="index.html">课程首页</a>
   </div>
@@ -1294,6 +1323,19 @@ def build_toc_rail(headings: list[dict]) -> str:
         f'<ul class="toc-list">{"".join(items)}</ul>'
         '</div></aside>'
     )
+
+
+def build_recall_box() -> str:
+    return """<section class="recall-box">
+  <div class="recall-head"><span class="recall-badge">5 分钟</span><h2>闭卷回忆</h2></div>
+  <p>合上书和代码，先不看正文，写下：</p>
+  <ol>
+    <li>用 3 句话总结这一讲。</li>
+    <li>不看书画出 1 个核心结构 / 公式。</li>
+    <li>写下 1 个还没弄懂的问题，再回到对应小节核对。</li>
+  </ol>
+  <p class="recall-note">写完再对照正文；记不住的地方写进 <code>笔记/错题本.md</code>，按 D1 / D3 / D7 复测。</p>
+</section>"""
 
 
 def search_script(search_index: list[dict]) -> str:
@@ -1387,6 +1429,7 @@ def build_chapter(ch: dict, data: dict, prev_ch: dict | None, next_ch: dict | No
   </div>
   {tocbox}
   <div class="article-body">{data['body']}</div>
+  {build_recall_box() if ch["id"] not in NO_RECALL else ""}
   <div class="pager">{nav_prev}{nav_next}</div>
   <p class="src">内容来自 <a href="https://github.com/datawhalechina/happy-llm" target="_blank">Happy-LLM（Datawhale）</a>，遵循 CC BY-NC-SA 4.0。本页由本地工具生成。</p>
 </main>"""

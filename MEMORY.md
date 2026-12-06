@@ -2,7 +2,7 @@
 
 > 本文件只记录**已核实**的项目事实、决策和已知限制。
 > 未核实的推测不能写进这里；需要记录时标注“未核实”。
-> 最后更新：2026-12-04
+> 最后更新：2026-12-06
 
 ---
 
@@ -26,8 +26,11 @@
 | 本地首页 | `index.html` | 点击「进入课程」 |
 | 课程站首页 | `课本/index.html` | 左侧栏 + 搜索 + 进度 + 课程地图 |
 | 正文页 | `课本/c00.html` … `c12.html` | 各讲正文 |
-| 附录 | `课本/c13.html` / `c14.html` | 12 周计划 / 分章自测 |
+| 附录 | `课本/c13.html` / `c14.html` / `c15.html` / `c16.html` | 12 周计划 / 分章自测 / 学习方法 / 代码验收 |
 | 拓展阅读 | `课本/cx1.html` … `cx7.html` | 7 篇 Extra Chapter |
+| 学习方法 | `课程资料/学习方法.md` | 证据、边界、7 步用法 |
+| 代码验收 | `课程资料/代码验收清单.md` | 各章形状/行为/安全检查 |
+| 错题本 | `笔记/错题本.md` | 修正记录 + D1/D3/D7 |
 | 一键启动 | `开始学习.command` | 启动/复用 Jupyter，打开课程首页 |
 | 一键停止 | `停止学习.command` | 停止本课程 Jupyter |
 | 桌面快捷方式 | `~/Desktop/Happy-LLM 学习助手.app` | 内部复用 `开始学习.command` |
@@ -42,7 +45,7 @@
 
 | 事实 | 值 | 依据 |
 | --- | --- | --- |
-| 生成页面数 | 23 个 HTML（1 首页 + 22 内容页） | `ls 课本/*.html \| wc -l` |
+| 生成页面数 | 25 个 HTML（1 首页 + 24 内容页） | `ls 课本/*.html \| wc -l` |
 | 本地化图片数 | 102 张 | `ls 课本/assets \| wc -l` |
 | Jupyter 默认端口 | 8899 | `课本/.jupyter-url`、`开始学习.command` |
 | 启动脚本实测 | 启动 8899 成功，`/api/status` 返回 200，随后已停止 | 实际运行 `开始学习.command` + `curl` |
@@ -57,6 +60,8 @@
 | Git 远程 | `origin` = 上游；`github` = `git@github.com:zxsunny/happy-llm-course.git` | `git remote -v` |
 | 远端 main | `0402f22fb66bc375b76b0159ae25586553249ded` | `git ls-remote github` / `git rev-parse github/main` |
 | 推送状态 | 本地 HEAD 与 `github/main` 一致，`git diff --stat HEAD github/main` 为空 | 实际 fetch + diff |
+| 静态检查 | 15 项 unittest 全部通过 | `python -m unittest discover -s tests -v` |
+| 学习方法页 | 检索练习、间隔复习、修正记录；不采用“几周速成” | `课程资料/学习方法.md` |
 
 ---
 
@@ -81,6 +86,10 @@
 
 5. **桌面快捷方式复用项目脚本**
    - `.app` 只是启动器，不复制 Jupyter 逻辑，避免两套逻辑漂移。
+
+6. **学习方法采用“检索练习 + 间隔复习 + 修正记录”**
+   - 每讲加闭卷回忆框；学习计划加 D1/D3/D7；新增错题本。
+   - 不采用“几周学会任何东西”“25 分钟是研究结论”“修正次数 KPI”等过度说法。
 
 ---
 
